@@ -54,7 +54,14 @@ Edit [the lesson](Noema/skills/noema-pedagogy/examples/secant-sweep.noema) and c
 
 ## Fourier benchmark
 
-The latest Noema run produced an **11-minute, 1080p Fourier lesson** with 19,800 frames. Compared with the original Manim run, it used **23.51% fewer output tokens**, took **23.44% less time to produce** and delivered **3.55× the offline rendering throughput**.
+Noema 0.2.1 produced an **11-minute, 1080p Fourier lesson** in **17m 43s**. It used **28.88% fewer uncached input and output tokens combined** than Manim and rendered all 19,800 frames at **3.55× Manim’s throughput**.
+
+| Noema 0.2.1 · first run | vs. Noema 0.1.0 | vs. Manim |
+|---|---:|---:|
+| Model output tokens | **↓ 25.44%** | **↓ 23.51%** |
+| Uncached input tokens | **↓ 26.33%** | **↓ 31.04%** |
+| Uncached input + output tokens | **↓ 26.06%** | **↓ 28.88%** |
+| Total production time | **↓ 17.35%** | **↓ 23.44%** |
 
 [![Fourier analysis in Noema, from convolution and image reconstruction to heat flow and a whale drawn by rotating circles](benchmarks/v0.2.1/fourier.jpg)](benchmarks/v0.2.1/fourier.jpg)
 
@@ -62,10 +69,9 @@ The latest Noema run produced an **11-minute, 1080p Fourier lesson** with 19,800
 |---|---:|---:|---:|
 | Model output tokens | **39,155** | 52,512 | 51,192 |
 | Uncached input tokens | **87,841** | 119,242 | 127,386 |
-| Total tokens | 6,350,037 | 6,709,881 | 9,089,461 |
-| Full production turn | **17m 43s** | 21m 26s | 23m 08s |
-
-The Noema 0.2.1 rerun used **6,350,037 total tokens**, down **359,844 (5.36%)** from Noema 0.1.0 and **2,739,424 (30.14%)** from Manim. The other Noema 0.2.1 figures in the table come from the first run, which used **25.44% fewer output tokens** and took **17.35% less time** than Noema 0.1.0.
+| Uncached input + output tokens | **126,996** | 171,754 | 178,578 |
+| Total tokens | 6,350,037 (rerun) | 6,709,881 | 9,089,461 |
+| Total production time | **17m 43s** | 21m 26s | 23m 08s |
 
 Noema 0.2.1 exported all nine chapters in **96.26 s** at **205.70 fps**. That took **17.20% less time** than the Noema 0.1.0 English re-export (116.25 s) and **71.80% less time** than the original Manim export (341.28 s).
 
