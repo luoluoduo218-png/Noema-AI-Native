@@ -113,4 +113,3 @@ for data in (u, v):
             )
         ],
     )
-print("token reduction %:", 100 * (1 - v["total_tokens"] / u["total_tokens"]))

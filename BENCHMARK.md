@@ -112,7 +112,7 @@ One fully occupied logical core corresponds to roughly 100%. Manim sampled the P
 | Output | 51,192 | 52,512 |
 | **Total input and output** | **9,089,461** | **6,709,881** |
 
-Cached input accounts for most of the **2,379,580-token difference**. Output includes reasoning tokens. Both totals exclude the later English editions. Token counts alone cannot establish a proportional reduction in cost or inference compute.
+Output includes reasoning tokens. Both totals exclude the later English editions. Token counts alone cannot establish a proportional reduction in cost or inference compute.
 
 [Manim usage](comparison-data/tokens.json) · [Noema snapshot](Fourier-Noema/reports/usage.json) · [Complete turns](benchmarks/v0.2.1/audit/tokens.csv)
 

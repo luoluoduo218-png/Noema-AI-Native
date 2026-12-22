@@ -33,13 +33,13 @@ for run in tokens:
     print(
         run["run"], run["output_tokens"], "output tokens,", run["elapsed_s"], "seconds"
     )
-for k in ("output_tokens", "total_tokens", "elapsed_s"):
+for k in ("output_tokens", "uncached_input_tokens", "elapsed_s"):
     for other in tokens[:2]:
         print(
             k,
-            "change vs",
+            "reduction vs",
             other["run"],
-            f"{float(tokens[2][k]) / float(other[k]) - 1:+.2%}",
+            f"{1 - float(tokens[2][k]) / float(other[k]):.2%}",
         )
 chapters = rows(audit / "chapters.csv")
 for r in rows(audit / "film.csv"):

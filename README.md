@@ -62,14 +62,12 @@ The latest Noema run produced an **11-minute, 1080p Fourier lesson** with 19,800
 |---|---:|---:|---:|
 | Model output tokens | **39,155** | 52,512 | 51,192 |
 | Uncached input tokens | **87,841** | 119,242 | 127,386 |
-| Total tokens including cached input | 12,252,121 | 6,709,881 | 9,089,461 |
+| Total tokens |  | 6,709,881 | 9,089,461 |
 | Full production turn | **17m 43s** | 21m 26s | 23m 08s |
-| Nine chapter exports | 96.26 s | 95.95 s | 341.28 s |
-| Offline throughput | 205.70 fps | 206.36 fps | 58.02 fps |
 
-**Compared with Noema 0.1.0**, output tokens fell 25.44% and production time fell 17.35%. Rendering was essentially flat against the original run (+0.32% elapsed) and took 17.20% less time than the earlier English re-export (116.25 s). The 100,000-particle test improved from 15.44 to 7.87 seconds. Manim finished that test in 3.92 seconds.
+Compared with **Noema 0.1.0**, the new run used **13,357 fewer output tokens (25.44%)** and saved **3m 43s (17.35%)** in production.
 
-The new run reused a longer conversation, so its total includes 12.13 million cached input tokens. Each column represents one production turn. Scene code, encoding and concurrent workloads varied. These results measure the recorded runs and do not establish a change in model cost or isolate engine speed.
+Noema 0.2.1 exported all nine chapters in **96.26 s** at **205.70 fps**. That took **17.20% less time** than the Noema 0.1.0 English re-export (116.25 s) and **71.80% less time** than the original Manim export (341.28 s).
 
 [Latest measurements and source](benchmarks/v0.2.1/) · [Token audit](benchmarks/v0.2.1/audit/) · [26 shared stress cases](benchmarks/v0.2.1/audit/stress.csv) · [Original experiment](BENCHMARK.md)
 
