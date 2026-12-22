@@ -1,8 +1,15 @@
 # Noema Fourier Benchmark
 
-同一堂 11 分钟的傅里叶分析课，两条渲染路径。原始实验中，Noema 用 **95.95 秒**完成九章导出，Manim 用 **341.28 秒**。Noema 的离线吞吐量为 Manim 的 **3.56 倍**，开发会话总 Token 少 **29.02%**。代价是更高的采样 CPU 占用和内存读数。十万粒子场景中，Manim 快约 3.94 倍。
+同一堂 11 分钟的傅里叶分析课，Noema 和 Manim 各做了一版。原始实验中，Noema 导出九章用时 **95.95 秒**，Manim 用时 **341.28 秒**。Noema 的离线渲染吞吐量为 Manim 的 **3.56 倍**，开发会话的总 Token 用量少 **29.02%**。
 
-[如何使用](#如何使用) · [Noema 英文精华片](Fourier-Noema/comparison/highlights/Noema.mp4) · [Noema 工程](Fourier-Noema/) · [基线数据](comparison-data/) · [复算脚本](compare.py)
+| 英文字幕版 · 1080p / 30 fps | Noema | Manim |
+|---|---|---|
+| 完整课程 | [下载正片 · 11:00](https://raw.githubusercontent.com/luoluoduo218-png/Noema-Fourier-Benchmark/main/Fourier-Noema/noema/output/Fourier-Analysis.mp4) | [下载正片 · 11:00](https://raw.githubusercontent.com/luoluoduo218-png/Noema-Fourier-Benchmark/main/comparison-videos/Manim-Fourier.mp4) |
+| 精华剪辑 | [下载精华 · 02:30](https://raw.githubusercontent.com/luoluoduo218-png/Noema-Fourier-Benchmark/main/Fourier-Noema/comparison/highlights/Noema.mp4) | [下载精华 · 02:36](https://raw.githubusercontent.com/luoluoduo218-png/Noema-Fourier-Benchmark/main/comparison-videos/Manim-highlights.mp4) |
+
+两版正片的章节起点一致。可以把两个播放器都停在 **03:00**，对照一千个旋转圆如何画出鲸鱼，再跳到 **07:15** 看图像滤波。精华片的剪辑不同，逐段比较建议用正片。视频为英文重制版，性能数据来自原始实验。
+
+[如何使用](#如何使用) · [Noema 工程](Fourier-Noema/) · [基线数据](comparison-data/) · [复算脚本](compare.py)
 
 ![Noema 英文版傅里叶分析课程画面](Fourier-Noema/comparison/screenshots/focus.jpg)
 
@@ -10,7 +17,7 @@
 
 ### 1. 看成片或复算原始数据
 
-下载 [Noema 正片](Fourier-Noema/noema/output/Fourier-Analysis.mp4) 即可观看 11 分钟的英文字幕静音视频。03:00 展示旋转圆，07:15 展示图像滤波。仓库提供 Noema 工程和 Manim 对比数据，基线仅含数值记录、环境信息和用量汇总。
+只看视频可直接使用上方链接。克隆后，Noema 正片在 [noema/output](Fourier-Noema/noema/output/)，Manim 正片和精华片在 [comparison-videos](comparison-videos/)。两版均为静音视频。
 
 本地查看数据只需 Git 和 Python 3.10+，无需安装渲染引擎。仓库包含视频，请预留至少 2 GB 空间，构建另需空间。
 
@@ -93,7 +100,7 @@ python benchmarks/scripts/verify.py tests
 | 平均 CPU 占用，100% 约为一个逻辑核 | 152.1% | 465.4% |
 | 各章最高采样 RSS 的最大值 | 803.5 MiB | 1,755.7 MiB |
 
-Manim 统计 Python 进程，CPU 计至最后一帧提交，未包含外部 Node 进程。Noema 合计渲染器与 FFmpeg 的采样值，共享页可能重复计入。Noema 同时动用了更多 CPU 核心，缩短了导出等待时间。两侧统计边界不同，无法由这些数字判断总计算量或能效。GPU 采样不完整，缺少统一的功耗、焦耳、模型 FLOPs 和账单数据。
+Manim 统计 Python 进程，CPU 计至最后一帧提交，未包含外部 Node 进程。Noema 合计渲染器与 FFmpeg 的采样值，共享页可能重复计入。这次实验中，Noema 的平均 CPU 占用更高，九章导出总耗时缩短了 245.34 秒。两侧统计边界不同，无法由这些数字判断总计算量或能效。GPU 采样不完整，缺少统一的功耗、焦耳、模型 FLOPs 和账单数据。
 
 [Manim 性能记录](comparison-data/performance.csv) · [Noema 选定章节](Fourier-Noema/benchmarks/baseline/reports/chapters.csv) · [Manim 环境](comparison-data/environment.json) · [Noema 计量定义](Fourier-Noema/benchmarks/README.md)
 
@@ -123,7 +130,7 @@ Manim 统计 Python 进程，CPU 计至最后一帧提交，未包含外部 Node
 | F FFT 图像滤波 | 256²–1,024² | 3/3 | 4.59–9.97× |
 | G 动态标签 | 10–200 | 4/4 | 2.08–4.49× |
 
-26 个比值的中位数为 **2.12×**，按全部任务总耗时计算为 **1.50×**。差异来自耗时较长的用例权重。以 D100000 为例，Manim 用 3.92 秒，Noema 用 15.44 秒。Noema 的另三个落后项为 D50000、C256、C512。18 项中 Noema 最慢一次也快于 Manim 最快一次。每项只有三次观测，接近 1 的差异应谨慎解读。
+26 个比值的中位数为 **2.12×**，按全部任务总耗时计算为 **1.50×**。差异来自耗时较长的用例权重。以 D100000 为例，Manim 用 3.92 秒，Noema 用 15.44 秒，Manim 的吞吐量约为 Noema 的 3.94 倍。Noema 的另三个落后项为 D50000、C256、C512。18 项中 Noema 最慢一次也快于 Manim 最快一次。每项只有三次观测，接近 1 的差异应谨慎解读。
 
 [Manim 三次数据](comparison-data/stress.csv) · [Noema 三次汇总](Fourier-Noema/reports/benchmarks.csv)
 
@@ -142,7 +149,3 @@ python3 compare.py
 ~~~
 
 重新渲染请在独立副本中按 [Noema 构建说明](Fourier-Noema/README.md#rebuild) 操作。历史记录与当前英文版有各自的测量范围。
-
-## 许可
-
-本仓库权利人拥有的原创内容采用 [MIT + NO CLAUDE（MITNC-1.0）](LICENSE)，沿用[上游文本](https://github.com/the-shop/mitnc/blob/main/LICENSE)。这是附带特定主体限制的源码可用许可。排除对象与独立用户的使用范围见第 2 条。第三方依赖及素材按其原有许可使用，包括 [Noto](Fourier-Noema/noema/engine/fonts/LICENSE-Noto.txt) 和 [New Computer Modern](Fourier-Noema/noema/engine/fonts/LICENSE-NewCM.txt) 字体。
