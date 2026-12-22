@@ -8,7 +8,13 @@ Noema is a Rust engine for creating mathematical animations with code or an AI a
 
 Download the HTML file and open it locally. Drag the timeline to **5.7 seconds**. The two points look almost identical, but the secant slope is still **1.01** and the tangent slope is **1.00**. Pause and open **Frame readings** to inspect the values.
 
-## Quick start
+## Download Noema
+
+**[Download v0.1.0 for macOS · Apple silicon](https://github.com/luoluoduo218-png/Noema-AI-Native/releases/download/v0.1.0/Noema-0.1.0-macOS-arm64.zip)** · [Release notes and checksum](https://github.com/luoluoduo218-png/Noema-AI-Native/releases/tag/v0.1.0)
+
+Unzip the package and double-click **Preview.command** to render your first scene. No Rust installation is needed. MP4 export requires FFmpeg with libx264. This build is not notarized by Apple.
+
+## Build from source
 
 Install [Rust with rustup](https://rustup.rs/) and a native linker. For MP4 export, install FFmpeg with libx264. The HTML preview works without FFmpeg. The commands below use a Unix shell.
 
