@@ -1,5 +1,7 @@
 # Fourier benchmark
 
+Both runs used **ChatGPT 6.3 Astra** with **medium reasoning effort**.
+
 [Noema 0.3.0-dev.2](Noema/) and Manim 0.22.1 each produced an eleven-minute Fourier lesson at 1920 × 1080, 30 fps. Noema exported the nine chapters in **90.24 s** against **341.28 s** for Manim. That is **3.78× the throughput** and **73.56% less export time**.
 
 [Production comparison](README.md#fourier-benchmark) · [Noema study](benchmarks/v0.3.0-dev.2/) · [Manim data](comparison-data/) · [Verification script](compare.py)

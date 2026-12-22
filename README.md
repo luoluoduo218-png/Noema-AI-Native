@@ -10,18 +10,18 @@ Download the HTML file and open it locally. Drag the timeline to **5.7 seconds**
 
 ## Noema 0.3.0-dev.2
 
-[Build the development version](#build-from-source) to define a surface with a formula, reuse a chapter with different parameters, or revise several chapters in one request. The CPU renderer now streams frames in order under a memory budget and supports image layers, point batches and lit grids. [Try the authoring examples](Noema/docs/authoring.md).
+[Download Noema](#download-noema) or [build from source](#build-from-source) to define a surface with a formula, reuse a chapter with different parameters, or revise several chapters in one request. The CPU renderer now streams frames in order under a memory budget and supports image layers, point batches and lit grids. [Try the authoring examples](Noema/docs/authoring.md).
 
 ## Download Noema
 
-The [prebuilt packages](https://github.com/luoluoduo218-png/Noema-AI-Native/releases/latest) are from the previous release. The Fourier benchmark below uses the development source.
+Download **v0.3.0-dev.2**, the development build used in the Fourier benchmark. Extract the entire ZIP, then open the launcher or try `demo/secant.html` offline.
 
 | Platform | Prebuilt package | Double-click after unzipping |
 |---|---|---|
-| Windows x64 · Intel or AMD | [Windows preview](https://github.com/luoluoduo218-png/Noema-AI-Native/releases/download/v0.2.1/Noema-0.2.1-Windows-x64.zip) | `Preview.cmd` |
-| macOS · Apple silicon | [macOS build](https://github.com/luoluoduo218-png/Noema-AI-Native/releases/download/v0.2.1/Noema-0.2.1-macOS-arm64.zip) | `Preview.command` |
+| Windows x64 · Intel or AMD | [Download Windows x64 ZIP](https://github.com/luoluoduo218-png/Noema-AI-Native/releases/download/v0.3.0-dev.2/Noema-0.3.0-dev.2-Windows-x64.zip) | `Preview.cmd` |
+| macOS · Apple silicon | [Download macOS arm64 ZIP](https://github.com/luoluoduo218-png/Noema-AI-Native/releases/download/v0.3.0-dev.2/Noema-0.3.0-dev.2-macOS-arm64.zip) | `Preview.command` |
 
-No Rust installation is needed. MP4 export requires FFmpeg with libx264. The Windows preview is unsigned and has not been tested on Windows. The macOS build is not notarized. See [release notes and checksums](https://github.com/luoluoduo218-png/Noema-AI-Native/releases/tag/v0.2.1).
+No Rust installation is needed. MP4 export requires FFmpeg with libx264. The Windows preview is unsigned and has not been tested on Windows. The macOS build is not notarized. See [release notes and checksums](https://github.com/luoluoduo218-png/Noema-AI-Native/releases/tag/v0.3.0-dev.2).
 
 ## Build from source
 
@@ -55,6 +55,8 @@ Edit [the lesson](Noema/skills/noema-pedagogy/examples/secant-sweep.noema) and c
 | Explore the engine | [Nine Rust crates](Noema/crates/) and [architecture](Noema/README.md#architecture) |
 
 ## Fourier benchmark
+
+Both runs used **ChatGPT 6.3 Astra** with **medium reasoning effort**.
 
 **Noema rendered the 11-minute lesson at 3.78× Manim’s throughput** and used **29.01% fewer model output tokens**. On the same 19,800-frame target at 1080p and 30 fps, the nine chapter exports took **90.24 seconds** in Noema and **341.28 seconds** in Manim.
 
