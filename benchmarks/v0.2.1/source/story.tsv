@@ -1,0 +1,94 @@
+1	0	The magic of Fourier	How can rotating circles draw a whole world?
+1	6	One point, two coordinates	Follow the gold point around a circle of radius one.
+1	12	One point, two coordinates	Its horizontal shadow measures the cosine of the angle.
+1	18	One point, two coordinates	Its vertical shadow measures the sine of the same angle.
+1	24	Unrolling a circle	Let time run to the right and the two shadows become waves.
+1	31	Euler’s formula	One complex exponential keeps track of both waves.
+1	38	Direction	Reverse the rotation and the sine changes sign.
+1	44	Frequency	Twice the angular speed gives two cycles in the same time.
+1	50	Frequency	At triple speed, each cycle lasts one third as long.
+1	55	Phase	A quarter turn at the start shifts both waves in time.
+2	0	Building a wave	Start with one sine wave. Read its height at the moving line.
+2	6	Odd harmonics	The next wave turns three times as fast with one third the amplitude.
+2	12	Odd harmonics	Add the fifth harmonic. Its contribution can raise or lower the sum.
+2	18	Odd harmonics	The seventh adds another signed step to the stack.
+2	25	Pointwise addition	The endpoint gives the sum at exactly this position.
+2	32	A square wave	Multiply by four over pi and compare with the dashed target.
+2	39	A square wave	Every new term has odd frequency and starts in phase at zero.
+2	47	Convergence	The flat parts settle first. Watch the error near the jumps.
+2	55	Convergence	The average squared error falls even while the peaks persist.
+2	63	Convergence	At 500 terms, a thin ripple still rises above the plateau.
+3	0	The Gibbs phenomenon	Zoom in on the jump from minus one to plus one.
+3	7	The first peak	The first peak lies exactly pi over twice the number of terms from the jump.
+3	14	The first peak	Double the number of terms and the distance to the peak halves.
+3	21	The moving window	The box below shows how little of the whole wave we are seeing.
+3	28	The moving window	The horizontal scale keeps shrinking. The vertical scale stays fixed.
+3	35	A persistent overshoot	Divide the excess above one by the full jump of two.
+3	42	A persistent overshoot	The ratio tends to about 8.949 percent, even as its width tends to zero.
+4	0	A pencil made of circles	A single frequency traces a circle.
+4	6	Counterrotation	Reverse a smaller circle and the two motions trace an ellipse.
+4	12	A heart	Stack enough rotating vectors and the tip can turn a sharp corner.
+4	18	A star	Smaller circles correct the path near each point of the star.
+4	24	A butterfly	A single continuous path can loop back across itself.
+4	30	A whale in the complex plane	Sample the whale at equal distances along its outline.
+4	37	One circle	The constant coefficient places the center. We count only rotating terms.
+4	44	Three circles	Each new vector starts at the tip of the previous one.
+4	51	Five circles	A coefficient sets the radius and the starting angle.
+4	58	Ten circles	The frequency sign fixes the direction. Its magnitude sets the speed.
+4	65	Twenty-five circles	We add the largest coefficients first, regardless of direction.
+4	72	Fifty circles	The pale line marks the original path. Look at the tail.
+4	79	One hundred circles	Small rotating vectors sharpen the tips of the fins.
+4	86	Two hundred fifty circles	The root mean square error measures the entire outline.
+4	93	Five hundred circles	The remaining corrections are almost invisible at this scale.
+4	100	One thousand circles	Move closer to the tip and the smallest rotations come into view.
+4	108	One thousand circles	Every turning vector still contributes to the moving pencil.
+4	115	The completed outline	Remove the construction and the whale remains.
+5	0	Listening to a signal	Three tones arrive together. Which frequencies are present?
+5	8	A third axis	Separate the known components along the frequency axis.
+5	16	A third axis	Each wave keeps its own amplitude and its own rate of oscillation.
+5	24	Looking along time	A change of viewpoint reveals the layers. Measuring them takes an integral.
+5	32	A one-second window	Multiply the signal by a unit vector rotating in the opposite direction.
+5	40	Winding the signal	Average the wound curve over one second. The gold dot marks the mean.
+5	48	Matching a tone	At two cycles per second, one rotating component stands still.
+5	55	Matching a tone	At five cycles per second the second component leaves a smaller mean.
+5	62	Matching a tone	The cosine at nine cycles per second leaves a real component.
+5	69	Amplitude	At positive integer bins, twice the magnitude recovers each amplitude.
+6	0	Convolution	A short pulse meets an asymmetric triangular response.
+6	7	Flip	Reflect the response about zero before sliding it.
+6	14	Slide	Move the reflected response across the fixed pulse.
+6	21	Multiply	Only the part inside the pulse contributes to the product.
+6	28	Integrate	The shaded area is one value of the convolution.
+6	35	Integrate	As the overlap shrinks, the output falls back toward zero.
+6	43	The convolution theorem	In frequency space, sliding and integrating becomes multiplication.
+6	51	The convolution theorem	At each frequency, multiply the two magnitudes to get the output magnitude.
+7	0	A landscape of light	Each pixel records the brightness at one position on a square.
+7	7	Brightness as height	Lift the bright points higher and the picture becomes a surface.
+7	14	Spatial waves	Changing the frequency vector turns the stripes and changes their spacing.
+7	21	Spatial waves	Phase shifts slide the pattern. Adding directions creates texture.
+7	28	Two-dimensional Fourier analysis	The center represents the mean. Farther points carry finer detail.
+7	36	Low frequencies first	Expand the disk and the mountain ridges come into focus.
+7	44	Low pass	Keep only a narrow disk and the broad shapes survive.
+7	51	High pass	Remove the center. Mid-gray now represents zero in the signed detail image.
+7	58	A moving cutoff	The radius controls exactly which frequency pairs survive.
+7	65	Exchange the phases	Keep the lake magnitudes but borrow the phases of a crescent.
+7	72	Exchange the phases	Reverse the exchange. Which scene do the edges resemble?
+7	79	A conjugate pair	Two opposite bins combine to make one real spatial wave.
+8	0	The heat problem	Hold the ends of a rod at zero temperature.
+8	9	Diffusion	Heat flows away from local peaks. Small ripples disappear first.
+8	18	Separate the modes	Each sine wave vanishes at both ends, just as the rod must.
+8	27	A square in the exponent	Doubling the spatial frequency multiplies the decay rate by four.
+8	36	A square in the exponent	Only the slowest mode remains visible for long.
+8	45	From rod to plate	Now hold all four edges of a square plate at zero.
+8	53	From rod to plate	Color and height measure the same temperature at every point.
+8	61	A surface in motion	The peaks spread into the cool valley between them.
+8	70	Equal temperatures	The contour lines on the map connect points of equal temperature.
+8	79	Two spatial frequencies	Each mode decays at a rate set by the sum of two squares.
+8	88	Two spatial frequencies	Rapid variations fade in either direction.
+8	97	The last mode	The slowest surviving shape is one smooth hill.
+8	104	Equilibrium	With cold edges and no heat source, even that hill fades away.
+9	0	One idea, many forms	A rotating point casts a wave. Many waves build a jump.
+9	5	One idea, many forms	Let the sum move in two dimensions and it draws a whale.
+9	10	One idea, many forms	Frequency separates the ingredients of a signal.
+9	14	One idea, many forms	Spatial waves describe both the light in a picture and the heat in a plate.
+9	20	Back to the circle	As the last mode fades, return to the rotation that started it all.
+9	25	Euler’s formula	Countless simple rotations can draw a complex world.

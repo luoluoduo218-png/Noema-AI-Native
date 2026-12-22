@@ -97,7 +97,8 @@ for data, key, cpu in [(r, "total", "cpu_pct_mean"), (B, "elapsed", "cpu_mean")]
         max(float(z["rss_peak_MiB"]) for z in data),
     )
 u = json.loads((a / "tokens.json").read_text())["usage"]
-v = json.loads((n / "reports/usage.json").read_text())["latest"]
+events = rows(Path("benchmarks/v0.2.1/audit/Noema-010-events.csv"))
+v = {key: sum(int(e[key]) for e in events) for key in u}
 for data in (u, v):
     assert data["input_tokens"] + data["output_tokens"] == data["total_tokens"]
     print(

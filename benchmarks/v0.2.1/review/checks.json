@@ -1,0 +1,74 @@
+[
+  {
+    "chapter": 1,
+    "frames": 1800,
+    "black": 8,
+    "equal_thumbnails": 3,
+    "plot_motion_fraction": 0.9827777777777778,
+    "largest_change_at": 6.0
+  },
+  {
+    "chapter": 2,
+    "frames": 2100,
+    "black": 0,
+    "equal_thumbnails": 0,
+    "plot_motion_fraction": 0.9128571428571428,
+    "largest_change_at": 92.0
+  },
+  {
+    "chapter": 3,
+    "frames": 1500,
+    "black": 0,
+    "equal_thumbnails": 0,
+    "plot_motion_fraction": 0.94,
+    "largest_change_at": 130.0
+  },
+  {
+    "chapter": 4,
+    "frames": 3600,
+    "black": 0,
+    "equal_thumbnails": 0,
+    "plot_motion_fraction": 0.9691666666666666,
+    "largest_change_at": 180.0
+  },
+  {
+    "chapter": 5,
+    "frames": 2250,
+    "black": 0,
+    "equal_thumbnails": 0,
+    "plot_motion_fraction": 1.0,
+    "largest_change_at": 332.0
+  },
+  {
+    "chapter": 6,
+    "frames": 1800,
+    "black": 0,
+    "equal_thumbnails": 0,
+    "plot_motion_fraction": 0.7861111111111111,
+    "largest_change_at": 375.0
+  },
+  {
+    "chapter": 7,
+    "frames": 2550,
+    "black": 0,
+    "equal_thumbnails": 0,
+    "plot_motion_fraction": 0.816078431372549,
+    "largest_change_at": 449.0
+  },
+  {
+    "chapter": 8,
+    "frames": 3300,
+    "black": 0,
+    "equal_thumbnails": 0,
+    "plot_motion_fraction": 0.9727272727272728,
+    "largest_change_at": 565.0
+  },
+  {
+    "chapter": 9,
+    "frames": 900,
+    "black": 13,
+    "equal_thumbnails": 4,
+    "plot_motion_fraction": 0.9744444444444444,
+    "largest_change_at": 647.0
+  }
+]

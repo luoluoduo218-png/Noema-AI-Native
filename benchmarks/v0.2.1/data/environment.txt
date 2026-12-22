@@ -1,0 +1,14 @@
+ProductName:		macOS
+ProductVersion:		27.3
+BuildVersion:		26C62
+hw.memsize: 25769803776
+hw.ncpu: 12
+machdep.cpu.brand_string: Apple M6
+      Chipset Model: Apple M6
+      Total Number of Cores: 12
+      Metal Support: Metal 4
+/dev/disk3s5   460Gi   367Gi    65Gi    85%    3.2M  684M    0%   /System/Volumes/Data
+rustc 1.100.0 (0ef1bc386 2026-11-09)
+noema 0.2.1
+ffmpeg version 9.0.2 Copyright (c) 2000-2026 the FFmpeg developers
+3.13.18 (main, Oct 26 2026, 13:59:02) [Clang 23.1.3 ] 2.5.5 7.2.2

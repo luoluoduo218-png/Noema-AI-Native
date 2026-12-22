@@ -1,0 +1,131 @@
+{
+  "real": {
+    "max_abs_error": 0.0,
+    "tolerance": 1e-10,
+    "passed": true,
+    "observations": 21
+  },
+  "imag": {
+    "max_abs_error": 1.1102230246251565e-16,
+    "tolerance": 1e-10,
+    "passed": true,
+    "observations": 21
+  },
+  "wave": {
+    "max_abs_error": 6.661338147750939e-16,
+    "tolerance": 1e-10,
+    "passed": true,
+    "observations": 21
+  },
+  "peak": {
+    "max_abs_error": 1.554312234475219e-14,
+    "tolerance": 1e-10,
+    "passed": true,
+    "observations": 7
+  },
+  "jump_fraction": 0.08948991390275507,
+  "whale_rms": {
+    "max_abs_error": 2.581268532253489e-15,
+    "tolerance": 1e-10,
+    "passed": true,
+    "observations": 10
+  },
+  "tip_x": {
+    "max_abs_error": 8.43769498715119e-15,
+    "tolerance": 1e-10,
+    "passed": true,
+    "observations": 10
+  },
+  "tip_y": {
+    "max_abs_error": 8.493206138382448e-15,
+    "tolerance": 1e-10,
+    "passed": true,
+    "observations": 10
+  },
+  "whale_rms_curve": [
+    [
+      1.0,
+      0.3352269048905282
+    ],
+    [
+      3.0,
+      0.1311708242365561
+    ],
+    [
+      5.0,
+      0.09677980938090006
+    ],
+    [
+      10.0,
+      0.050732019125529285
+    ],
+    [
+      25.0,
+      0.012271538729077991
+    ],
+    [
+      50.0,
+      0.0048943645361368615
+    ],
+    [
+      100.0,
+      0.0016481319122928241
+    ],
+    [
+      250.0,
+      0.00040788718333435964
+    ],
+    [
+      500.0,
+      0.0001443671322472659
+    ],
+    [
+      1000.0,
+      5.218555956933567e-05
+    ]
+  ],
+  "spectrum_re": {
+    "max_abs_error": 5.560601892135031e-16,
+    "tolerance": 1e-10,
+    "passed": true,
+    "observations": 21
+  },
+  "spectrum_im": {
+    "max_abs_error": 8.881784197001252e-16,
+    "tolerance": 1e-10,
+    "passed": true,
+    "observations": 21
+  },
+  "area": {
+    "max_abs_error": 2.4414062506084022e-06,
+    "tolerance": 5e-06,
+    "passed": true,
+    "observations": 21
+  },
+  "edge": {
+    "max_abs_error": 1.7979840600342345e-16,
+    "tolerance": 1e-10,
+    "passed": true,
+    "observations": 21
+  },
+  "decay": {
+    "max_abs_error": 5.551115123125783e-17,
+    "tolerance": 1e-10,
+    "passed": true,
+    "observations": 21
+  },
+  "heat": {
+    "max_abs_error": 5.551115123125783e-17,
+    "tolerance": 1e-10,
+    "passed": true,
+    "observations": 21
+  },
+  "inverse": {
+    "max_abs_error": 1.021405182655144e-14,
+    "tolerance": 1e-10,
+    "passed": true,
+    "observations": 262144
+  },
+  "mode_factors_bounded": true,
+  "pass": true
+}

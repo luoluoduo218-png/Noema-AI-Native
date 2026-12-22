@@ -1,0 +1,22 @@
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\section*{Fourier Analysis}
+\begin{align*}
+z &= e^{i\theta}=\cos\theta+i\sin\theta,\\
+S_N(x)&=\frac4\pi\sum_{k=0}^{N-1}\frac{\sin((2k+1)x)}{2k+1},\\
+x_{\rm peak}&=\frac{\pi}{2N},\qquad G_N=\frac{S_N(x_{\rm peak})-1}{2},\\
+c_n&=\int_0^1z(t)e^{-2\pi i nt}\,dt,\qquad z(t)\approx\sum_nc_ne^{2\pi i nt},\\
+f(t)&=\sin(4\pi t)+0.6\sin(10\pi t)+0.3\cos(18\pi t),\\
+F(\xi)&=\int_0^1 f(t)e^{-2\pi i \xi t}\,dt,\\
+(f*g)(t)&=\int_{\mathbb R}f(\tau)g(t-\tau)\,d\tau,\qquad
+\widehat{f*g}=\widehat f\,\widehat g,\\
+F(u,v)&=\iint f(x,y)e^{-2\pi i(ux+vy)}\,dx\,dy,\\
+u_t&=\alpha u_{xx},\qquad u(x,t)=\sum_{n=1}^\infty b_n\sin(n\pi x)e^{-\alpha n^2\pi^2t},\\
+u_t&=\alpha(u_{xx}+u_{yy}),\qquad
+b_{mn}(t)=b_{mn}(0)e^{-\alpha\pi^2(m^2+n^2)t}.
+\end{align*}
+The transform used for the tones is the mean over a one-second window.
+The convolution theorem uses the full-line transform.
+The heat problems use unit lengths and homogeneous Dirichlet boundaries.
+\end{document}

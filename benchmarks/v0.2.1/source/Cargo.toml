@@ -1,0 +1,12 @@
+[package]
+name="ocean"
+version="0.1.0"
+edition="2021"
+[[bin]]
+name="ocean"
+path="main.rs"
+[dependencies]
+noema-render={path="engine/crates/noema-render"}
+noema-math={path="engine/crates/noema-math"}
+noema-ir={path="engine/crates/noema-ir"}
+noema-math-layout={path="engine/crates/noema-math-layout"}

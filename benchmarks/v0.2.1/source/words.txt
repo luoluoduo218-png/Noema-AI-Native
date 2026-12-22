@@ -1,0 +1,262 @@
+0
+1
+2 Hz
+5 Hz
+512 by 512 samples
+9 Hz
+@0
+@0.3 cos(18 pi t)
+@0.6 sin(10 pi t)
+@4/pi sum_(k=0)^(N-1) sin((2 k+1)x)/(2 k+1)
+@F(u,v) = integral integral f(x,y)
+@F(xi)=integral_0^1 f(t)e^(-i 2 pi xi t) dif t
+@abs(F(xi))
+@abs(F(xi)G(xi))
+@abs(G(xi))
+@c_(n) = integral_0^1 z(t)e^(-i 2 pi n t) dif t
+@cos theta
+@cos(2 pi (u x+v y)+phi)
+@e^(-alpha pi^2 (m^2+n^2)t)
+@e^(-i 2 pi (u x+v y)) dif x dif y
+@e^(i theta) = cos theta + i sin theta
+@f(tau)
+@g(-tau)
+@g(t-tau)
+@g(tau)
+@hat(f ∗ g)=hat(f) hat(g)
+@integral f(tau)g(t-tau) dif tau
+@n^2
+@pi/(2 N)
+@sin theta
+@sin x
+@sin(3 x)/3
+@sin(4 pi t)
+@sin(5 x)/5
+@sin(7 x)/7
+@sum_(n) b_(n) sin(n pi x)e^(-alpha n^2 pi^2 t)
+@u_(t) = alpha (u_(x x)+u_(y y))
+@u_(t) = alpha u_(x x)
+@z = cos theta + i sin theta
+@z(t) = sum_(n) c_(n) e^(i 2 pi n t)
+@z=f(x,y)
+A butterfly
+A change of viewpoint reveals the layers. Measuring them takes an integral.
+A coefficient sets the radius and the starting angle.
+A conjugate pair
+A heart
+A landscape of light
+A moving cutoff
+A one-second window
+A pencil made of circles
+A persistent overshoot
+A quarter turn at the start shifts both waves in time.
+A rotating point casts a wave. Many waves build a jump.
+A short pulse meets an asymmetric triangular response.
+A single continuous path can loop back across itself.
+A single frequency traces a circle.
+A square in the exponent
+A square wave
+A star
+A surface in motion
+A third axis
+A whale in the complex plane
+Add the fifth harmonic. Its contribution can raise or lower the sum.
+Amplitude
+Angle in radians
+Area
+As the last mode fades, return to the rotation that started it all.
+As the overlap shrinks, the output falls back toward zero.
+At 500 terms, a thin ripple still rises above the plateau.
+At each frequency, multiply the two magnitudes to get the output magnitude.
+At five cycles per second the second component leaves a smaller mean.
+At positive integer bins, twice the magnitude recovers each amplitude.
+At triple speed, each cycle lasts one third as long.
+At two cycles per second, one rotating component stands still.
+Average the wound curve over one second. The gold dot marks the mean.
+Back to the circle
+Black   0      White   1
+Brightness
+Brightness as height
+Building a wave
+Center
+Changing the frequency vector turns the stripes and changes their spacing.
+Color and height measure the same temperature at every point.
+Complex mean
+Convergence
+Convolution
+Counterrotation
+Countless simple rotations can draw a complex world.
+Cutoff in bins
+Decay rate multiplier
+Diffusion
+Direction
+Direction and spacing
+Divide the excess above one by the full jump of two.
+Double the number of terms and the distance to the peak halves.
+Doubling the spatial frequency multiplies the decay rate by four.
+Each mode decays at a rate set by the sum of two squares.
+Each new vector starts at the tip of the previous one.
+Each pixel records the brightness at one position on a square.
+Each sine wave vanishes at both ends, just as the rod must.
+Each wave keeps its own amplitude and its own rate of oscillation.
+Equal temperatures
+Equilibrium
+Euler’s formula
+Every new term has odd frequency and starts in phase at zero.
+Every turning vector still contributes to the moving pencil.
+Excess / jump  (%)
+Exchange the phases
+Expand the disk and the mountain ridges come into focus.
+FOURIER ANALYSIS
+FROM ROTATING CIRCLES TO THE HEAT EQUATION
+Fifty circles
+First peak
+Five circles
+Five hundred circles
+Flip
+Follow the gold point around a circle of radius one.
+Frequency
+Frequency in Hz
+Frequency separates the ingredients of a signal.
+From rod to plate
+Grid maximum
+Heat flows away from local peaks. Small ripples disappear first.
+High pass
+Hold the ends of a rod at zero temperature.
+How can rotating circles draw a whole world?
+How can rotating circles draw the world?
+Imaginary
+Imaginary part
+In frequency space, sliding and integrating becomes multiplication.
+Integrate
+Inverse 2D FFT
+Isotherms
+Its horizontal shadow measures the cosine of the angle.
+Its vertical shadow measures the sine of the same angle.
+Keep only a narrow disk and the broad shapes survive.
+Keep the lake magnitudes but borrow the phases of a crescent.
+Leading frequencies
+Let the sum move in two dimensions and it draws a whale.
+Let time run to the right and the two shadows become waves.
+Lift the bright points higher and the picture becomes a surface.
+Limit   8.949 %
+Listening to a signal
+Log magnitude
+Looking along time
+Low frequencies first
+Low pass
+Matching a tone
+Mean squared error
+Move closer to the tip and the smallest rotations come into view.
+Move the reflected response across the fixed pulse.
+Multiply
+Multiply by four over pi and compare with the dashed target.
+Multiply the signal by a unit vector rotating in the opposite direction.
+Now hold all four edges of a square plate at zero.
+Odd harmonics
+One circle
+One complex exponential keeps track of both waves.
+One hundred circles
+One idea, many forms
+One pair, contrast scaled
+One point, two coordinates
+One second of sound
+One thousand circles
+Only the part inside the pulse contributes to the product.
+Only the slowest mode remains visible for long.
+Original
+Original response
+Peak distance
+Peak height
+Phase
+Phase from crescent
+Phase from lake
+Phase shifts slide the pattern. Adding directions creates texture.
+Phase shifts the crests
+Pointwise addition
+Quarter point
+RMS distance
+RMS versus lake
+Rapid variations fade in either direction.
+Real
+Real part
+Reconstruction
+Reflect the response about zero before sliding it.
+Remove the center. Mid-gray now represents zero in the signed detail image.
+Remove the construction and the whale remains.
+Reverse a smaller circle and the two motions trace an ellipse.
+Reverse the exchange. Which scene do the edges resemble?
+Reverse the rotation and the sine changes sign.
+Rotating circles
+Sample the whale at equal distances along its outline.
+Second input
+Selected bins (zoom)
+Separate the known components along the frequency axis.
+Separate the modes
+Shift
+Signed detail, gain 2
+Signed sum
+Slide
+Small rotating vectors sharpen the tips of the fins.
+Smaller circles correct the path near each point of the star.
+Spatial waves
+Spatial waves describe both the light in a picture and the heat in a plate.
+Stack enough rotating vectors and the tip can turn a sharp corner.
+Start with one sine wave. Read its height at the moving line.
+Target
+Ten circles
+Terms
+The Gibbs phenomenon
+The average squared error falls even while the peaks persist.
+The box below shows how little of the whole wave we are seeing.
+The center represents the mean. Farther points carry finer detail.
+The completed outline
+The constant coefficient places the center. We count only rotating terms.
+The contour lines on the map connect points of equal temperature.
+The convolution theorem
+The cosine at nine cycles per second leaves a real component.
+The endpoint gives the sum at exactly this position.
+The first peak
+The first peak lies exactly pi over twice the number of terms from the jump.
+The flat parts settle first. Watch the error near the jumps.
+The frequency sign fixes the direction. Its magnitude sets the speed.
+The heat problem
+The horizontal scale keeps shrinking. The vertical scale stays fixed.
+The last mode
+The magic of Fourier
+The moving window
+The next wave turns three times as fast with one third the amplitude.
+The pale line marks the original path. Look at the tail.
+The peaks spread into the cool valley between them.
+The radius controls exactly which frequency pairs survive.
+The ratio tends to about 8.949 percent, even as its width tends to zero.
+The remaining corrections are almost invisible at this scale.
+The root mean square error measures the entire outline.
+The seventh adds another signed step to the stack.
+The shaded area is one value of the convolution.
+The slowest surviving shape is one smooth hill.
+The whale
+Three circles
+Three tones arrive together. Which frequencies are present?
+Time
+Time   /   Frequency   /   Value
+Twenty-five circles
+Twice the angular speed gives two cycles in the same time.
+Twice the magnitude
+Two hundred fifty circles
+Two opposite bins combine to make one real spatial wave.
+Two spatial frequencies
+Two-dimensional Fourier analysis
+Unit length    /    alpha = 0.04
+Unrolling a circle
+We add the largest coefficients first, regardless of direction.
+Winding the signal
+With cold edges and no heat source, even that hill fades away.
+Zoom in on the jump from minus one to plus one.
+n = 1
+n = 3
+n = 7
+story.tsv
+u
+x
+y

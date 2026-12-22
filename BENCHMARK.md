@@ -1,6 +1,6 @@
 # Noema Fourier Benchmark
 
-Two renderers, one 11-minute lesson on Fourier analysis. In the original benchmark, Noema exported nine chapters in **95.95 seconds** and Manim in **341.28 seconds**. Noema delivered **3.56× the offline throughput**. Its AI-assisted development session used **29.02% fewer tokens**.
+Two renderers, one 11-minute lesson on Fourier analysis. In the original benchmark, Noema exported nine chapters in **95.95 seconds** and Manim in **341.28 seconds**. Noema delivered **3.56× the offline throughput**. See the [v0.2.1 audit](benchmarks/v0.2.1/audit/) for the complete production turns and the latest measurements.
 
 | English captions · 1080p · 30 fps | Noema | Manim |
 |---|---|---|
@@ -106,15 +106,17 @@ One fully occupied logical core corresponds to roughly 100%. Manim sampled the P
 
 | Tokens | Manim | Noema |
 |---|---:|---:|
-| Input | 9,038,269 | 6,399,902 |
-| Cached input included above | 8,910,883 | 6,281,987 |
-| Uncached input included above | 127,386 | 117,915 |
-| Output | 51,192 | 51,538 |
-| **Total input and output** | **9,089,461** | **6,451,440** |
+| Input | 9,038,269 | 6,657,369 |
+| Cached input included above | 8,910,883 | 6,538,127 |
+| Uncached input included above | 127,386 | 119,242 |
+| Output | 51,192 | 52,512 |
+| **Total input and output** | **9,089,461** | **6,709,881** |
 
-Cached input accounts for most of the **2,638,021-token difference**. Output includes reasoning tokens. Both totals exclude the later English editions. Token counts alone cannot establish a proportional reduction in cost or inference compute.
+Cached input accounts for most of the **2,379,580-token difference**. Output includes reasoning tokens. Both totals exclude the later English editions. Token counts alone cannot establish a proportional reduction in cost or inference compute.
 
-[Manim usage](comparison-data/tokens.json) · [Noema usage](Fourier-Noema/reports/usage.json)
+[Manim usage](comparison-data/tokens.json) · [Noema snapshot](Fourier-Noema/reports/usage.json) · [Complete turns](benchmarks/v0.2.1/audit/tokens.csv)
+
+The original Noema snapshot stopped after event 81. This table includes all 83 events.
 
 ### Performance by workload
 
