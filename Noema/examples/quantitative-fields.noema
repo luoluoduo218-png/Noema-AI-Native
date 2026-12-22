@@ -1,0 +1,17 @@
+dsl_version = "0.2"
+scene "Which contour moves?" (theme: "midnight_oklch", aspect: 16:9) {
+  world {
+    param strength: f64 = 1
+    field potential(x, y) = strength * (x^2 + y^2)
+    curve fixed = contours(potential, levels: [1], legend: true)
+    curve relative = contours(potential, levels: relative, legend: true)
+  }
+  beat comparison (template: before_after_dual, phrasing: Reveal) {
+    slot.before: [fixed]
+    slot.after: [relative]
+    caption: "The left tracks level 1. The right adapts to the field range."
+    cue read (duration: range(2s, 4s, pref: 3s)) {}
+    cue double (duration: range(2s, 4s, pref: 3s)) { sweep(@strength, to: 2) }
+    cue compare (duration: range(1s, 3s, pref: 2s)) {}
+  }
+}

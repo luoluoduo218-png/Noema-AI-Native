@@ -1,0 +1,76 @@
+# Human storyboard. See eigenvector-intuition.plan.json for executable observations.
+dsl_version: "0.2"
+topic: "Geometric Intuition of 2D Eigenvectors & Eigenvalues"
+audience: undergrad
+domain: linear-algebra
+
+target_misconception: >
+  Students believe eigenvectors are merely an algebraic byproduct of solving det(A - λI) = 0,
+  missing the invariant lines of this matrix. Negative multipliers reverse the arrow.
+
+core_invariant: >
+  The two invariant span lines of eigenvectors e1 and e2 that stay fixed on their own lines
+  while the rest of the 2D grid shears and tilts away.
+
+single_aha_moment: >
+  Multiplying a special vector by matrix A collapses to simple scalar stretching (A v = λ v),
+  which visually means the arrow never leaves its own span line.
+
+style_contract:
+  theme: midnight_oklch
+  aspect: 16:9
+  roles:
+    A: operator
+    plane: ambient
+    v0: contrast
+    e1: invariant
+    e2: invariant
+
+concept_dag:
+  - id: linear_grid_map
+    prereq: []
+    visual_anchor: "2D coordinate grid transforming by concrete A = [[4,1],[2,3]]"
+  - id: generic_vector_deflection
+    prereq: [linear_grid_map]
+    visual_anchor: "v0 = [1,0] knocked off its dashed span line"
+  - id: invariant_span_axes
+    prereq: [generic_vector_deflection]
+    visual_anchor: "Unit vectors parallel to [1,1] and [1,-2] stay locked on their span lines, scaled by 5 and 2"
+  - id: eigen_equation_derivation
+    prereq: [invariant_span_axes]
+    visual_anchor: "Av = λv rewritten in ≤2 ops/step to (A - λI)v = 0"
+
+shot_list:
+  - beat: hook_knock_off_span
+    act: Hook
+    phrasing: Setup
+    template: full_canvas_stage
+    question: "What happens to a typical vector when a matrix warps the whole 2D plane?"
+    visible_action: "Transform 2D grid by A=[[4,1],[2,3]]; show v0=[1,0] knocked far off its original span line."
+    insight: "This map changes the direction of a generic arrow."
+
+  - beat: reveal_invariant_axes
+    act: Concrete + Invariant
+    phrasing: Reveal
+    template: side_by_side_matrix_geo
+    macro: invariant_tracking
+    question: "Are there any special directions that refuse to get knocked off their lines?"
+    visible_action: "Spotlight unit eigenvectors e1 and e2 staying locked on their dashed span lines while stretching 5× and 2×."
+    insight: "Along these two rare axes, matrix multiplication acts like plain scalar multiplication."
+
+  - beat: settle_visual_pause
+    act: Invariant Settle
+    phrasing: Settle   # Phrase Barrier #1
+    template: before_after_dual
+    macro: before_after_side_by_side
+    question: "How sharply do ordinary vectors differ from eigenvectors before vs after A?"
+    visible_action: "Side-by-side freeze comparing v0 (deflected) against e1, e2 (purely scaled)."
+    insight: "Visual definition of eigenvector & eigenvalue locked before any algebra."
+
+  - beat: formalize_equation
+    act: Formalize + Settle
+    phrasing: Settle   # Phrase Barrier #2
+    template: split_canvas_derivation(65%, 35%)
+    question: "How does the first eigendirection appear in the equation?"
+    visible_action: "Pulse e1 in A e1 = l1 e1 and in the figure. Move the right side across and factor out e1."
+    insight: "Along e1, applying A has the same effect as multiplying by its eigenvalue l1."

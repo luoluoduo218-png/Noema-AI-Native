@@ -1,0 +1,12 @@
+[package]
+name="noema-checker"
+version.workspace=true
+edition.workspace=true
+[dependencies]
+noema-ir.workspace=true
+tiny-skia.workspace=true
+libm.workspace=true
+serde.workspace=true
+serde_json.workspace=true
+noema-math-layout.workspace=true
+noema-render.workspace=true

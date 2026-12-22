@@ -1,0 +1,27 @@
+dsl_version = "0.2"
+scene "Indexed cells and graph edges" (seed: 12, theme: "midnight_oklch", aspect: 16:9) {
+  world {
+    param idx: f64 = 0
+    array values = array([8, 13, 21])
+    pointer selected = pointer(@values, idx) @role(contrast)
+    mat M = [[3, 5], [7, 11]]
+    array cells = matrix_cells(@M)
+    pointer third = pointer(@cells, 2) @role(invariant)
+    graph network = graph(nodes: ["A", "B", "C", "D"], edges: [[0, 1], [0, 2], [1, 3], [2, 3]]) @role(operator)
+  }
+
+  beat indices (template: top_formula_bottom_visual, phrasing: Build) {
+    slot.banner: index_of(@selected)
+    slot.canvas: [@values, @selected]
+    caption: "The banner shows the highlighted cell's index."
+    cue select_cells (duration: range(1.6s, 3s, pref: 2.2s)) {
+      sweep(@idx, to: 2)
+    }
+  }
+
+  beat structures (template: before_after_dual, phrasing: Settle) {
+    slot.before: [@cells, @third]
+    slot.after: [@network]
+    caption: "Matrix cells have row-major indices. Graph edges refer to node indices."
+  }
+}

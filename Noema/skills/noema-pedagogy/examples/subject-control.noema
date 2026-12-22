@@ -1,0 +1,22 @@
+dsl_version = "0.2"
+scene "One curve at two scales" {
+  world {
+    dist d = beta(a:2, b:5)
+    curve pdf = density(d, from:0, to:1) @role(primary)
+    axes common = axes_2d(x:[-4,9], y:[0,3], step:1, labels:true)
+    axes detail = axes_2d(x:[0,1], y:[0,2.5], step:0.5, labels:true)
+  }
+  beat compare (template:full_canvas_stage, phrasing:Settle) {
+    slot.canvas:[common,pdf]
+    subject:read_x(@pdf)
+    caption:"Compare widths on a common axis."
+    cue wide (duration:range(2s,3s,pref:2s)) {}
+  }
+  beat close (template:full_canvas_stage, phrasing:Settle) {
+    slot.canvas:[detail,pdf]
+    subject:read_x(@pdf)
+    caption:"Inspect the curve from zero to one."
+    cue center (duration:range(1s,2s,pref:1.5s)) {camera:frame([@detail])}
+    cue hold (duration:range(1s,3s,pref:2s)) { camera:lock }
+  }
+}

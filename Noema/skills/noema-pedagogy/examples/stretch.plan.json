@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "question": "Which direction gives the greatest stretch?",
+  "transfer": "Does tripling the input length change the stretch ratio?",
+  "goals": [
+    {
+      "during": "rotate",
+      "entity": "cursor",
+      "at": "all",
+      "condition": {
+        "kind": "endpoint",
+        "readout": "stretch",
+        "axis": "y"
+      }
+    },
+    {
+      "during": "rotate",
+      "entity": "ruler",
+      "at": "all",
+      "condition": {
+        "kind": "endpoint",
+        "readout": "stretch",
+        "axis": "x"
+      }
+    },
+    {
+      "during": "rotate",
+      "entity": "stretch",
+      "at": "middle",
+      "condition": {
+        "kind": "readout",
+        "value": 1.4142135623730951,
+        "tolerance": 0.001
+      }
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "question": "How likely are two independent successes?",
+  "transfer": "Does the square rule hold if the outcomes always agree?",
+  "goals": [
+    {
+      "during": "vary",
+      "entity": "cursor",
+      "at": "all",
+      "condition": {
+        "kind": "endpoint",
+        "readout": "prob",
+        "axis": "y"
+      }
+    },
+    {
+      "during": "vary",
+      "entity": "ruler",
+      "at": "all",
+      "condition": {
+        "kind": "endpoint",
+        "readout": "prob",
+        "axis": "x"
+      }
+    },
+    {
+      "during": "vary",
+      "entity": "prob",
+      "at": "middle",
+      "condition": {
+        "kind": "readout",
+        "value": 0.25,
+        "tolerance": 0.001
+      }
+    }
+  ]
+}

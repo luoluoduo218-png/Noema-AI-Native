@@ -1,0 +1,40 @@
+[package]
+name="noema-cli"
+version.workspace=true
+edition.workspace=true
+[[bin]]
+name="noema"
+path="src/main.rs"
+[dependencies]
+blake3.workspace=true
+libm.workspace=true
+noema-ir.workspace=true
+noema-math.workspace=true
+noema-dsl.workspace=true
+noema-solver.workspace=true
+noema-math-layout.workspace=true
+noema-checker.workspace=true
+noema-render.workspace=true
+clap.workspace=true
+serde.workspace=true
+serde_json.workspace=true
+tempfile="3"
+base64="0.22"
+tiny-skia.workspace=true
+[features]
+gpu=["noema-render/gpu"]
+
+[dependencies.tiny_http]
+version = "0.12"
+
+[dependencies.rmcp]
+version = "3.13"
+default-features = false
+features = ["server", "macros", "transport-io", "base64"]
+
+[dependencies.tokio]
+version = "1"
+features = ["rt", "macros", "sync"]
+
+[dependencies.svgtypes]
+version = "=0.15.3"

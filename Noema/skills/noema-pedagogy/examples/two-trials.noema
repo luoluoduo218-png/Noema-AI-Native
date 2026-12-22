@@ -1,0 +1,22 @@
+dsl_version = "0.2"
+scene "Two successes" {
+  world {
+    param p: f64 = 0.2 as "p"
+    fn length(x) = x^2
+    readout prob = length(p) as "p^2"
+    fn mark_x(t) = p
+    fn mark_y(t) = t * length(p)
+    fn ruler_x(t) = t * length(p)
+    fn ruler_y(t) = -0.12
+    curve graph = plot(length, x: [0, 1]) @role(primary)
+    curve cursor = parametric(mark_x, mark_y, t: [0, 1]) @role(contrast)
+    curve ruler = parametric(ruler_x, ruler_y, t: [0, 1]) @role(contrast)
+    axes ax = axes_2d(x: [0, 1], y: [-0.22, 1], step: 0.25, labels: true)
+  }
+  beat compare (template: split_canvas_derivation(66%, 34%), phrasing: Settle) {
+    slot.canvas: [ax, graph, cursor, ruler]
+    slot.formula: [p, prob]
+    caption: "Both lengths show the chance of success on both trials."
+    cue vary (duration: range(5s, 5s, pref: 5s)) { sweep(@p, to: 0.8) }
+  }
+}

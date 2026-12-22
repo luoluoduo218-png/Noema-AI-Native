@@ -1,0 +1,10 @@
+[package]
+name = "noema-dsl"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+noema-ir.workspace = true
+noema-math.workspace = true
+serde_json.workspace = true
+libm.workspace = true

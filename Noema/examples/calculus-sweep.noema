@@ -1,0 +1,19 @@
+dsl_version = "0.2"
+scene "From secant to tangent" (seed: 43, aspect: 16:9) {
+  world {
+    fn f(x) = x^2 as "f"
+    param dx: f64 = 1.5
+    axes chart = axes_2d(x: [-1.5, 3.1], y: [-1, 7], step: 1)
+    curve parabola = plot(f, x: [-1.5, 2.6]) @role(invariant)
+    curve chord = secant_line(f, x0: 1, dx: dx) @role(contrast)
+  }
+
+  beat approach (template: split_canvas_derivation(65%, 35%), phrasing: Reveal) {
+    slot.canvas: [chart, parabola, chord]
+    slot.derivation: dx
+    caption: "Shrink Δx. Watch the secant slope approach the tangent slope."
+    cue shrink (duration: range(2.2s, 4.5s, pref: 3.8s)) {
+      sweep(@dx, to: 0.02)
+    }
+  }
+}

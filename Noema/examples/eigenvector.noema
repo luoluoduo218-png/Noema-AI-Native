@@ -1,0 +1,39 @@
+dsl_version = "0.1"
+scene "eigenvector_intuition" (seed: 42, theme: "midnight_oklch", aspect: 16:9) {
+  world {
+    // Select a tagged 2x2 example at compile time.
+    mat A = nice_matrix_2x2(tag: "anisotropic_non_sym", pick: 0)   // [[4, 1], [2, 3]]
+    vec v0 = [1, 0]                                                @role(contrast)
+    vec [e1, e2] = eigenvectors(A)                                 @role(invariant)
+    scalar [l1, l2] = eigenvalues(A)                               @role(invariant)
+    assert distinct_real_eigen(A)
+    assert angle_between(e1, e2) in [50deg, 130deg]
+  }
+
+  beat intro (template: split_canvas_derivation(65%, 35%), phrasing: Setup) {
+    slot.canvas: [grid_2d(), v0, e1, e2]
+    slot.derivation: eq1 = (@A * @v == @lambda * @v)
+    caption: "A turns most vectors."
+    seq {
+      cue apply_A (duration: range(1.0s, 2.4s, pref: 1.5s), narration_span: opt("span_01")) {
+        transform(grid_2d, by: @A)
+      }
+      cue highlight_v0 (duration: range(0.8s, 2.0s, pref: 1.2s)) {
+        focus([@v0, span(@v0)], backdrop: dim)
+      }
+    }
+  }
+
+  beat reveal (template: split_canvas_derivation(65%, 35%), phrasing: Settle) { // Settle = Phrase Barrier
+    slot.canvas: [grid_2d(transformed: @A), e1, e2]
+    slot.derivation: [
+      eq1,
+      eq2 = rewrite(eq1, op: move_term(@lambda * @v, to: lhs)),
+      eq3 = ((@A - @lambda * I) * @v == 0)   // Check equivalence and track anchors.
+    ]
+    par {
+      cue lock_eigen { focus([@e1, @e2, span(@e1), span(@e2)], backdrop: dim) }
+      cue show_eq    { reveal_steps([eq2, eq3], stagger: 0.35s) }
+    }
+  }
+}

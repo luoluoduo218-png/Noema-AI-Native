@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "question": "Are the slopes equal when the points appear to coincide?",
+  "transfer": "With a negative step, which side does the secant slope approach from?",
+  "goals": [
+    {
+      "during": "small_gap",
+      "entity": "secant",
+      "at": "middle",
+      "condition": {
+        "kind": "distinct"
+      }
+    },
+    {
+      "during": "hold_comparison",
+      "entity": "secant",
+      "at": "middle",
+      "condition": {
+        "kind": "merge"
+      }
+    },
+    {
+      "during": "small_gap",
+      "entity": "secant",
+      "at": "all",
+      "condition": {
+        "kind": "slope",
+        "readout": "secant_m"
+      }
+    },
+    {
+      "during": "hold_comparison",
+      "entity": "secant_m",
+      "at": "middle",
+      "condition": {
+        "kind": "readout",
+        "value": 1.01,
+        "tolerance": 0.001
+      }
+    },
+    {
+      "during": "hold_comparison",
+      "entity": "tangent_m",
+      "at": "middle",
+      "condition": {
+        "kind": "readout",
+        "value": 1,
+        "tolerance": 0.001
+      }
+    }
+  ]
+}

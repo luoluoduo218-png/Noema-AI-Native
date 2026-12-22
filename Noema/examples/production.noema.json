@@ -1,0 +1,9 @@
+{
+ "width": 960, "fps": 30, "workers": 2, "video": true, "require_evidence": true,
+ "chapters": [
+ {"id":"orbit","seconds":4,"title":"Rotation and projection","label":"Unit vector","caption":"The coordinates give cosine and sine.","component":{"kind":"rotation"},"checks":[{"at":1,"metric":"im","value":1,"tolerance":1e-8}]},
+ {"id":"waves","seconds":4,"title":"Adding harmonics","caption":"The third harmonic has one third the amplitude.","component":{"kind":"signal","terms":[[1,1,0],[0.3333333333333333,3,0]]},"checks":[{"at":1,"metric":"im","value":0.6666666667,"tolerance":1e-6}]},
+ {"id":"drawing","seconds":6,"title":"Drawing a heart","label":"Tip","caption":"Add smaller circles to refine the outline.","component":{"kind":"epicycles","svg":"M 0 35 C -100 -35 -25 -80 0 -32 C 25 -80 100 -35 0 35 Z","samples":4096,"counts":[3,15,1000],"zoom":2},"checks":[{"at":5,"metric":"rms","value":0,"tolerance":0.001}]},
+ {"id":"diffusion","seconds":4,"title":"Heat diffusion","label":"Peak","caption":"Higher frequencies decay faster.","component":{"kind":"heat","grid":128,"modes":[[1,1,0.75],[3,3,0.25]],"alpha":0.02,"until":5},"checks":[{"at":0,"metric":"max","value":1,"tolerance":0.001}]}
+ ]
+}

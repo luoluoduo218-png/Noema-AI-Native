@@ -1,0 +1,208 @@
+dsl_version = "0.2"
+scene "einstein_field_equations" (seed: 1915, theme: "midnight_oklch", aspect: 16:9) {
+
+  // ============================================================================
+  // World Block: Compile-Time Math Truth & Semantic Roles (Declared Once)
+  // ============================================================================
+  world {
+    // Concrete smooth 2D weak-field potential & density for deterministic rendering
+    scalar M_mass = 1.0                                                          @role(invariant)
+    scalar eps_reg = 0.45                                                        @role(ambient)
+    scalar G_const = 1.0                                                         @role(operator)
+    scalar c_light = 1.0                                                         @role(operator)
+    scalar kappa = 8.0 * pi * G_const / (c_light ^ 4)                            @role(operator)
+
+    field newton_phi(x, y) = -M_mass / sqrt(x^2 + y^2 + eps_reg^2)               @role(contrast)
+    field rho_matter(x, y) = M_mass * exp(-(x^2 + y^2) / (2.0 * eps_reg^2))      @role(invariant)
+
+    // Physical 3D quantities are distinct from the illustrative 2D field.
+    symbolic scalar physical_phi as "Phi"
+    symbolic scalar physical_rho as "rho"
+    grid spacetime_mesh = grid_2d(ghost_reference: true)                         @role(ambient)
+    curve geodesic_bundle = parallel_geodesics(count: 4, potential: newton_phi)  @role(primary)
+    region flux_cell = infinitesimal_cell(center: [0.0, 0.0], field: rho_matter) @role(invariant)
+
+    // Symbolic relativistic tensor entities (global MathEntityId binding)
+    tensor g_munu(rank: [0, 2], symmetric: true)                                 @role(ambient)
+    tensor R_munu = ricci(g_munu)                                 @role(operator)
+    scalar R_00 = component(R_munu, [0, 0])                                      @role(operator)
+    scalar R_scalar = trace(g_munu, R_munu)                                      @role(operator)
+    operator nabla = levi_civita_connection(g_munu)                              @role(operator)
+    tensor T_munu(rank: [0, 2], symmetric: true)                                 @role(invariant)
+    tensor G_munu = R_munu - (1 / 2) * R_scalar * g_munu                         @role(invariant)
+    vec div_leak = (1 / 2) * grad(R_scalar)                                      @role(warning)
+
+    // Compile-time mathematical intent assertions (RFC-003 §3.1)
+    assert positive(M_mass)
+    assume non_singular(g_munu)
+    assert metric_compatible(nabla, g_munu)     // nabla^mu g_munu == 0
+    assume divergence_free(nabla, T_munu)       // nabla^mu T_munu == 0
+    assert divergence_free(nabla, G_munu)       // nabla^mu G_munu == 0 (contracted Bianchi)
+    on_degenerate(g_munu): compile_error
+  }
+
+  // ============================================================================
+  // Beat 1 (Act 1: Hook / Setup) — Replace Newtonian Pull with Tidal Curvature
+  // ============================================================================
+  beat hook_newton_to_curvature (template: before_after_dual, phrasing: Setup) {
+    use macro before_after_side_by_side(
+      before: [spacetime_mesh, @newton_phi, @rho_matter],
+      after:  [spacetime_mesh(warped_by: @newton_phi), @geodesic_bundle, @rho_matter],
+      sync_camera: true
+    )
+    caption: "Nearby paths converge in this 2D analogy for tidal effects."
+
+    seq {
+      cue show_newton_vs_curve (duration: range(1.2s, 2.6s, pref: 1.8s), narration_span: opt("span_01")) {
+        focus([@newton_phi, @geodesic_bundle], backdrop: dim)
+      }
+      cue label_ricci (duration: range(1.0s, 2.2s, pref: 1.5s), narration_span: opt("span_02")) {
+        annotate(@geodesic_bundle, text: "Paths converge", layer_policy: overlay_with_halo)
+      }
+    }
+  }
+
+  // ============================================================================
+  // Beat 2 (Act 2: Break Misconception / Reveal) — Why R_μν = κ T_μν Fails
+  // ============================================================================
+  beat break_naive_guess (template: split_canvas_derivation(60%, 40%), phrasing: Reveal, canvas_carryover: exit) {
+    slot.canvas: [spacetime_mesh(warped_by: @newton_phi), @flux_cell, @div_leak]
+    slot.derivation: [
+      eq_try = (@R_munu == @kappa * @T_munu),
+      eq_div_rhs = (div(@nabla, @T_munu) == 0),
+      eq_div_lhs = (div(@nabla, @R_munu) == @div_leak)
+    ]
+    caption: "If curvature varies, the left side can have nonzero divergence."
+
+    use macro counterexample_break(
+      claim_caption: "Try R_μν = κ T_μν",
+      naive: @R_munu,
+      counter: @div_leak
+    )
+
+    seq {
+      cue test_naive_eq (duration: range(1.1s, 2.3s, pref: 1.6s), narration_span: opt("span_03")) {
+        reveal(eq_try)
+        focus([@flux_cell, @T_munu], backdrop: dim)
+      }
+      par {
+        cue confirm_conservation (duration: range(1.1s, 2.4s, pref: 1.6s), narration_span: opt("span_04")) {
+          reveal(eq_div_rhs)
+          link_pulse(eq_div_rhs.@T_munu, [@flux_cell])
+        }
+        cue expose_bianchi_leak (duration: range(1.2s, 2.6s, pref: 1.8s), narration_span: opt("span_05")) {
+          reveal(eq_div_lhs)
+          focus([@div_leak], backdrop: dim)
+          annotate(@div_leak, text: "Curvature varies", layer_policy: overlay_with_halo)
+        }
+      }
+    }
+  }
+
+  // ============================================================================
+  // Beat 3 (Phrase Barrier #1 / Settle) — Hold & Frame the Exact Defect
+  // ============================================================================
+  beat settle_conservation_crisis (template: top_formula_bottom_visual, phrasing: Settle) {
+    slot.banner: eq_crisis = (div(@nabla, @R_munu) == (1 / 2) * grad(@R_scalar))
+    slot.canvas: [spacetime_mesh(warped_by: @newton_phi), @flux_cell, @div_leak]
+    caption: "Can a metric term cancel the gradient?"
+
+    cue hold_crisis (duration: range(1.6s, 3.0s, pref: 2.2s), narration_span: opt("span_06")) {
+      focus([@flux_cell, @div_leak], backdrop: dim)
+      link_pulse(eq_crisis.@R_scalar, [@div_leak])
+    }
+  }
+
+  // ============================================================================
+  // Beat 4 (Act 3-4: Formalize / Build) — Bianchi Identity -> Einstein Tensor
+  // Hard Rule: <= 2 algebraic operations per rewrite step
+  // ============================================================================
+  beat derive_einstein_tensor (template: proof_ladder, phrasing: Build) {
+    slot.derivation: [
+      eq_b1 = (div(@nabla, @R_munu) == (1 / 2) * grad(@R_scalar)),
+      eq_b2 = rewrite(eq_b1, op: move_term((1 / 2) * grad(@R_scalar), to: lhs)),
+      eq_b3 = rewrite(eq_b2, op: substitute(grad(@R_scalar) -> div(@nabla, @R_scalar * @g_munu))),
+      eq_b4 = rewrite(eq_b3, op: factor_out(@nabla)),
+      eq_def = (@G_munu == @R_munu - (1 / 2) * @R_scalar * @g_munu)
+    ]
+    slot.notes: [
+      note(eq_b1, text: "Contracted Bianchi identity"),
+      note(eq_b3, text: "Metric compatibility"),
+      note(eq_def, text: "Divergence-free G_μν")
+    ]
+    caption: "For Ricci + a R g, cancellation requires a = −1/2."
+
+    seq {
+      cue step_move_and_metric (duration: range(1.8s, 3.6s, pref: 2.6s), narration_span: opt("span_07")) {
+        stagger(0.55s) {
+          reveal(eq_b1)
+          reveal(eq_b2)
+          reveal(eq_b3)
+        }
+      }
+      cue step_factor_and_define (duration: range(1.6s, 3.2s, pref: 2.3s), narration_span: opt("span_08")) {
+        stagger(0.50s) {
+          reveal(eq_b4)
+          reveal(eq_def)
+        }
+        focus([@G_munu], backdrop: dim)
+      }
+    }
+  }
+
+  // ============================================================================
+  // Beat 5 (Act 4: Formalize / Reveal) — Weak-Field Newtonian Limit Fixes kappa
+  // Hard Rule: <= 2 algebraic operations per step (via explicit R_00 bridge)
+  // ============================================================================
+  beat calibrate_newton_limit (template: split_canvas_derivation(55%, 45%), phrasing: Reveal, canvas_carryover: exit) {
+    slot.canvas: [spacetime_mesh(warped_by: 0.25 * @newton_phi), @geodesic_bundle, @rho_matter]
+    slot.derivation: [
+      eq_k1 = (@R_00 == (1 / (@c_light ^ 2)) * laplacian(@physical_phi)),
+      eq_k2 = (@R_00 == (1 / 2) * @kappa * @physical_rho * (@c_light ^ 2)),
+      eq_k3 = (laplacian(@physical_phi) == (1 / 2) * @kappa * (@c_light ^ 4) * @physical_rho),
+      eq_k4 = (@kappa == 8 * pi * @G_const / (@c_light ^ 4))
+    ]
+    caption: "Match the weak field to the 3D Poisson equation."
+
+    use macro zoom_into_term(eq: eq_k2, term: @kappa, target_geo: @kappa)
+
+    seq {
+      cue weak_field_bridge (duration: range(1.4s, 2.8s, pref: 2.0s), narration_span: opt("span_09")) {
+        stagger(0.45s) {
+          reveal(eq_k1)
+          reveal(eq_k2)
+        }
+        focus([@newton_phi, @rho_matter], backdrop: dim)
+      }
+      cue match_poisson (duration: range(1.4s, 2.8s, pref: 2.0s), narration_span: opt("span_10")) {
+        stagger(0.45s) {
+          reveal(eq_k3)
+          reveal(eq_k4)
+        }
+        pulse(@kappa)
+      }
+    }
+  }
+
+  // ============================================================================
+  // Beat 6 (Act 5: Final Settle / Phrase Barrier #2) — Complete Unified Equation
+  // ============================================================================
+  beat settle_einstein_field_eq (template: top_formula_bottom_visual, phrasing: Settle) {
+    slot.banner: eq_final = (@R_munu - (1 / 2) * @R_scalar * @g_munu == (8 * pi * @G_const / (@c_light ^ 4)) * @T_munu)
+    slot.canvas: [spacetime_mesh(warped_by: @newton_phi), @geodesic_bundle, @flux_cell]
+    caption: "We set the cosmological constant to zero."
+
+    use macro invariant_tracking(subject: [@G_munu, @T_munu], transform: @newton_phi, trace: ghost)
+
+    seq {
+      cue link_geometry_side (duration: range(1.2s, 2.4s, pref: 1.7s), narration_span: opt("span_11")) {
+        focus([@geodesic_bundle], backdrop: dim)
+        link_pulse(eq_final.@R_munu, [@geodesic_bundle])
+      }
+      cue link_matter_side (duration: range(1.5s, 3.0s, pref: 2.1s), narration_span: opt("span_12")) {
+        focus([@flux_cell, @geodesic_bundle], backdrop: dim)
+        link_pulse(eq_final.@T_munu, [@flux_cell])
+      }
+    }
+  }
+}

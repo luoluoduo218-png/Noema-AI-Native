@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "question": "Why does the area gained per unit step approach the height at the left end?",
+  "transfer": "What happens to the two one-sided rates if the height jumps at the starting point?",
+  "goals": [
+    {
+      "during": "shrink_log",
+      "entity": "error_rate",
+      "at": "first",
+      "condition": {
+        "kind": "readout",
+        "value": 0.36,
+        "tolerance": 0.04
+      }
+    },
+    {
+      "during": "shrink_log",
+      "entity": "error_rate",
+      "at": "last",
+      "condition": {
+        "kind": "readout",
+        "value": 0,
+        "tolerance": 0.025
+      }
+    },
+    {
+      "during": "shrink_log",
+      "entity": "local_height",
+      "at": "middle",
+      "condition": {
+        "kind": "readout",
+        "value": 1.7515,
+        "tolerance": 0.002
+      }
+    }
+  ]
+}

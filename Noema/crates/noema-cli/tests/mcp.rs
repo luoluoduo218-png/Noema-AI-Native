@@ -1,0 +1,456 @@
+//! Exercise the installed protocol at the process boundary, including stdout framing.
+use serde_json::{json, Value};
+use std::{
+    fs,
+    io::{BufRead, BufReader, Write},
+    path::Path,
+    process::{Child, ChildStdout, Command, Stdio},
+};
+
+struct Client {
+    server: Child,
+    reader: BufReader<ChildStdout>,
+    id: usize,
+}
+
+impl Client {
+    fn new(args: &[&str]) -> Self {
+        let mut server = Command::new(env!("CARGO_BIN_EXE_noema"))
+            .arg("mcp")
+            .args(args)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let reader = BufReader::new(server.stdout.take().unwrap());
+        let mut c = Self {
+            server,
+            reader,
+            id: 0,
+        };
+        let init = c.request(
+            "initialize",
+            json!({
+                "protocolVersion":"2025-11-25","capabilities":{},
+                "clientInfo":{"name":"noema-test","version":"1"}
+            }),
+        );
+        assert_eq!(init["serverInfo"]["name"], "noema");
+        c.send(json!({"jsonrpc":"2.0","method":"notifications/initialized"}));
+        c
+    }
+    fn send(&mut self, v: Value) {
+        writeln!(self.server.stdin.as_mut().unwrap(), "{v}").unwrap();
+    }
+    fn request(&mut self, name: &str, params: Value) -> Value {
+        self.id += 1;
+        self.send(json!({"jsonrpc":"2.0","id":self.id,"method":name,"params":params}));
+        let mut line = String::new();
+        self.reader.read_line(&mut line).unwrap();
+        let mut v: Value = serde_json::from_str(&line).unwrap();
+        assert_eq!(v["id"], self.id);
+        assert!(v.get("error").is_none(), "{v}");
+        v["result"].take()
+    }
+    fn call(&mut self, name: &str, args: Value) -> Value {
+        self.request("tools/call", json!({"name":name,"arguments":args}))
+    }
+}
+impl Drop for Client {
+    fn drop(&mut self) {
+        drop(self.server.stdin.take());
+        let _ = self.server.wait();
+    }
+}
+
+#[test]
+fn inline_compile_diagnostics_image_check_and_numeric_claims() {
+    let mut c = Client::new(&[]);
+    let tools = c.request("tools/list", json!({}));
+    assert!(tools["tools"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|t| t["name"] == "storyboard"));
+    let err = c.call("compile", json!({"source":"bad DSL"}));
+    assert_eq!(err["isError"], true);
+    assert!(err["structuredContent"]["code"].is_string());
+    let src = c.call("guide", json!({"topic":"eigenvector"}));
+    let compiled = c.call("compile", json!({"source":src["content"][0]["text"]}));
+    let id = compiled["structuredContent"]["scene_id"].as_str().unwrap();
+    let brief = c.call(
+        "compile",
+        json!({"source":src["content"][0]["text"],"brief":true}),
+    );
+    assert_eq!(brief["structuredContent"]["scene_id"], id);
+    assert_eq!(brief["structuredContent"]["compiled"], true);
+    assert!(brief["structuredContent"].get("beats").is_none());
+    let plan = c.call("guide", json!({"topic":"plan"}));
+    let plan: Value = serde_json::from_str(plan["content"][0]["text"].as_str().unwrap()).unwrap();
+    let v = c.call("evidence", json!({"scene_id":id,"plan":plan}));
+    assert_eq!(v["structuredContent"]["reports"][0]["passed"], true, "{v}");
+    let mut invalid = plan.clone();
+    invalid["goals"][0]["entity"] = json!("absent");
+    let failed = c.call("evidence", json!({"scene_id":id,"plan":invalid}));
+    assert_eq!(failed["structuredContent"]["reports"][0]["passed"], false);
+    let check = c.call("check", json!({"scene_id":id}));
+    assert_eq!(check["structuredContent"]["passed"], true);
+    for (name, expected) in [("l1", true), ("l2", false)] {
+        let pair = c.call(
+            "eigenpair",
+            json!({"scene_id":id,"matrix":"A","vector":"e1","eigenvalue":name}),
+        );
+        assert_eq!(pair["structuredContent"]["verified"], expected);
+    }
+    let frame = c.call("frame", json!({"scene_id":id,"frame":330,"select":["e1"]}));
+    assert_eq!(frame["structuredContent"]["time"], 5.5);
+    assert_eq!(
+        frame["structuredContent"]["scene_hash"],
+        compiled["structuredContent"]["scene_hash"]
+    );
+    assert_eq!(frame["content"][1]["mimeType"], "image/png");
+    assert!(frame["content"][1]["data"]
+        .as_str()
+        .unwrap()
+        .starts_with("iVBOR"));
+    for args in [
+        json!({"scene_id":id,"time":1,"frame":1}),
+        json!({"scene_id":id,"time":9999}),
+        json!({"scene_id":"expired","frame":1}),
+    ] {
+        assert_eq!(c.call("frame", args)["isError"], true);
+    }
+    assert_eq!(
+        c.call("compile", json!({"path":"examples/eigenvector.noema"}))["isError"],
+        true
+    );
+    assert_eq!(c.call("export", json!({"scene_id":id}))["isError"], true);
+}
+
+#[test]
+fn bounded_paths_and_new_exports_from_immutable_snapshot() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().join("Lessons");
+    fs::create_dir(&root).unwrap();
+    let src = include_str!("../../../skills/noema-pedagogy/examples/secant-sweep.noema");
+    fs::write(dir.path().join("outside.noema"), src).unwrap();
+    fs::write(root.join("a.txt"), src).unwrap();
+    fs::write(root.join("a.noema"), src).unwrap();
+    let path = root.to_str().unwrap();
+    let mut c = Client::new(&["--root", path, "--output-dir", path]);
+    for f in ["../outside.noema", "a.txt"] {
+        assert_eq!(c.call("compile", json!({"path":f}))["isError"], true);
+    }
+    #[cfg(unix)]
+    {
+        std::os::unix::fs::symlink("../outside.noema", root.join("link.noema")).unwrap();
+        assert_eq!(
+            c.call("compile", json!({"path":"link.noema"}))["isError"],
+            true
+        );
+    }
+    let compiled = c.call("compile", json!({"path":"a.noema"}));
+    let id = compiled["structuredContent"]["scene_id"].as_str().unwrap();
+    fs::write(root.join("a.noema"), "changed").unwrap();
+    let mut previous = String::new();
+    for _ in 0..2 {
+        let export = c.call("export", json!({"scene_id":id}));
+        let file = export["structuredContent"]["source"].as_str().unwrap();
+        assert!(Path::new(file).starts_with(root.canonicalize().unwrap()));
+        assert_ne!(previous, file);
+        assert_eq!(fs::read_to_string(file).unwrap(), src);
+        previous = file.into();
+    }
+    assert_eq!(fs::read_to_string(root.join("a.noema")).unwrap(), "changed");
+}
+
+#[test]
+fn repair_protects_original_and_counts_attempts() {
+    let mut c = Client::new(&[]);
+    let head = r#"dsl_version = "0.2"
+scene "Split" {
+ world { vec a = [1,0] vec b = [0,1] }
+"#;
+    let original = format!(
+        r#"{head}
+ beat crowded (template: full_canvas_stage, phrasing: Settle) {{
+    slot.canvas: [a,b]
+    seq {{
+      cue left {{ focus([@a], backdrop: dim) }}
+      cue right {{ focus([@b], backdrop: dim) }}
+    }}
+ }}
+}}"#
+    );
+    let candidate = format!(
+        r#"{head}
+ beat one (template: full_canvas_stage, phrasing: Setup) {{
+    slot.canvas: [a]
+    cue left {{ focus([@a], backdrop: dim) }}
+ }}
+ beat two (template: full_canvas_stage, phrasing: Settle) {{
+    slot.canvas: [b]
+    cue right {{ focus([@b], backdrop: dim) }}
+ }}
+}}"#
+    );
+    let mut attempt = |source: &str| {
+        c.call("repair",json!({"original":original,"candidate":source,"beat":"crowded","children":["one","two"]}))["structuredContent"].take()
+    };
+    let bad = attempt(&candidate.replace("focus([@b], backdrop: dim)", ""));
+    assert_eq!(bad["code"], "E_REPAIR_SCOPE", "{bad}");
+    let ok = attempt(&candidate);
+    assert_eq!(ok["round"], 2, "{ok}");
+    assert_eq!(ok["visible_peak"], json!({"before":2,"after":1}));
+    assert_eq!(attempt(&candidate)["code"], "E_SKILL_CIRCUIT_OPEN");
+}
+
+#[test]
+fn edits_reports_boards_and_named_subtitles() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut c = Client::new(&["--output-dir", dir.path().to_str().unwrap()]);
+    let guide = c.call("guide", json!({}));
+    let caps = &guide["structuredContent"]["capabilities"];
+    assert_eq!(caps["incremental_compile"], true);
+    assert!(caps["tools"]["compile"]
+        .as_array()
+        .unwrap()
+        .contains(&json!("patch")));
+    let src = r#"dsl_version="0.2" scene "Example" {
+     world { param u:f64=1 as "u" vec v=[1,2] vec w=[2,1] }
+     beat one (phrasing:Settle) {slot.canvas:[v,w] caption:"Start" cue a {sweep(@u,to:2)}}
+     beat two (phrasing:Settle) {slot.canvas:[v,w] caption:"Compare" cue b {pulse(@v)}}
+     beat three (phrasing:Settle) {slot.canvas:[v,w] caption:"End" cue c {pulse(@w)}}
+    }"#;
+    let bad = src.replace("as \"u\"", "as \"x = sin(t)\"");
+    let err = c.call("compile", json!({"source":bad}));
+    let d = &err["structuredContent"];
+    assert_eq!(d["code"], "E_ALIAS_RELATION", "{err}");
+    assert_eq!(d["line"], 2);
+    assert_eq!(d["metrics"]["entity"], "u");
+    let edit = &d["metrics"]["edit"];
+    let mut corrected = bad.clone();
+    corrected.replace_range(
+        edit["start_byte"].as_u64().unwrap() as usize..edit["end_byte"].as_u64().unwrap() as usize,
+        edit["replace"].as_str().unwrap(),
+    );
+    assert!(noema_dsl::parse(&corrected).is_ok());
+    let quick = c.call("compile", json!({"source":src,"mode":"fast"}));
+    assert_eq!(quick["structuredContent"]["parsed"], true, "{quick}");
+    assert!(quick["structuredContent"].get("scene_id").is_none());
+    let first = c.call("compile", json!({"source":src,"mode":"layout"}));
+    let id = &first["structuredContent"]["scene_id"];
+    assert!(id.is_string(), "{first}");
+    let ambiguous = c.call(
+        "compile",
+        json!({"patch":{"scene_id":id,"find":"beat","replace":"bad"}}),
+    );
+    assert_eq!(ambiguous["isError"], true);
+    let patch=c.call("compile",json!({"patch":{"scene_id":id,"find":"Compare","replace":"Contrast"},"mode":"layout","brief":true}));
+    let next = &patch["structuredContent"];
+    assert_eq!(next["incremental"]["rebuilt"], json!(["two"]), "{patch}");
+    assert!(next["layout"]["reused"].as_array().unwrap().len() >= 1);
+    let new_id = &next["scene_id"];
+    let fresh = c.call("check", json!({"scene_id":new_id,"fresh":true}));
+    assert_eq!(
+        next["layout"]["report"],
+        fresh["structuredContent"]["report"]
+    );
+    let local = c.call("check", json!({"scene_id":new_id,"beat":"two"}));
+    assert_eq!(local["structuredContent"]["scope"], "beat");
+    assert_eq!(local["structuredContent"]["reused"], json!(["two"]));
+    let old = c.call("check", json!({"scene_id":id}));
+    assert_eq!(
+        old["structuredContent"]["report"],
+        first["structuredContent"]["layout"]["report"]
+    );
+    for mode in ["auto", "transitions", "extrema", "contacts"] {
+        let mut args = json!({"scene_id":new_id,"selection":mode});
+        if mode == "contacts" {
+            args["pair"] = json!(["v", "w"]);
+        }
+        let result = c.call("storyboard", args);
+        assert!(
+            result["structuredContent"]["total"].as_u64().unwrap() > 0,
+            "{mode}"
+        );
+        assert_eq!(result["content"][1]["mimeType"], "image/png");
+    }
+    for bad in ["../out", "/tmp/out", "a/b", "."] {
+        assert_eq!(
+            c.call("export", json!({"scene_id":new_id,"name":bad}))["isError"],
+            true
+        );
+    }
+    let opts = json!({"scene_id":new_id,"name":"Trial","srt":true});
+    let exported = c.call("export", opts.clone());
+    let srt = fs::read_to_string(exported["structuredContent"]["srt"].as_str().unwrap()).unwrap();
+    assert!(srt.starts_with("1\n00:00:00,000 --> ") && srt.contains("Contrast"));
+    assert_eq!(c.call("export", opts)["isError"], true);
+}
+
+fn production_project() -> Value {
+    json!({"fps":10,"width":320,"workers":2,"require_evidence":true,"chapters":[
+ {"id":"a","component":{"kind":"rotation"},"seconds":1,"checks":[{"at":0.5,"metric":"re","value":-1,"tolerance":0.00001}]},
+ {"id":"b","component":{"kind":"image","grid":2,"pixels":[1,0,0,1],"radius":[0,2]},"seconds":1,"checks":[{"at":0,"metric":"rms","value":0.5,"tolerance":0.00001}]}]})
+}
+#[test]
+fn production_restart_patch_and_invalidation() {
+    let out = tempfile::tempdir().unwrap();
+    let args = ["--output-dir", out.path().to_str().unwrap()];
+    let mut c = Client::new(&args);
+    let guide = c.call("guide", json!({}));
+    for key in ["build", "submit", "review", "patch", "status"] {
+        assert!(guide["structuredContent"]["capabilities"]["tools"][key].is_array())
+    }
+    let b = c.call("build", json!({"project":production_project()}));
+    let b = &b["structuredContent"];
+    assert_eq!(b["status"], "done", "{b}");
+    assert_eq!(b["frames"], 20);
+    assert!(b.to_string().len() < 220);
+    let id = &b["job_id"];
+    assert!(id.is_string());
+    drop(c);
+    let mut c = Client::new(&args);
+    let list = c.call("status", json!({"action":"list"}));
+    assert_eq!(&list["structuredContent"]["jobs"][0]["job_id"], id);
+    let s = c.call("review", json!({"job_id":id}));
+    assert_eq!(
+        s["content"][1]["type"], "image",
+        "{}",
+        s["structuredContent"]
+    );
+    let mut ch = production_project()["chapters"][0].take();
+    ch["title"] = json!("Reverse rotation");
+    ch["component"]["turns"] = json!(-1.);
+    let patch = c.call("patch", json!({"job_id":id,"chapter":"a","replacement":ch}));
+    assert_eq!(patch["structuredContent"]["reused"], 1, "{patch}");
+    assert_ne!(&patch["structuredContent"]["job_id"], id);
+    let file = out.path().join(id.as_str().unwrap()).join("proof-1.png");
+    fs::write(file, b"bad cache").unwrap();
+    let patch = c.call("patch", json!({"job_id":id,"chapter":"a","replacement":ch}));
+    assert_eq!(patch["structuredContent"]["reused"], 0);
+    ch["checks"][0]["value"] = json!(2.);
+    let patch = c.call("patch", json!({"job_id":id,"chapter":"a","replacement":ch}));
+    assert_eq!(patch["isError"], true, "{patch}");
+    assert_eq!(patch["structuredContent"]["status"], "failed");
+    assert_eq!(
+        c.call("status", json!({"job_id":"../bad"}))["isError"],
+        true
+    );
+}
+#[test]
+fn production_cancel_resume_and_protect_evidence() {
+    let out = tempfile::tempdir().unwrap();
+    let args = ["--output-dir", out.path().to_str().unwrap()];
+    let mut c = Client::new(&args);
+    let s = c.call(
+        "submit",
+        json!({"project":production_project(),"video":false}),
+    );
+    let id = s["structuredContent"]["job_id"].clone();
+    assert!(id.is_string(), "{s}");
+    let cancel = c.call(
+        "status",
+        json!({"job_id":id,"action":"cancel","wait_seconds":15}),
+    );
+    let status = &cancel["structuredContent"]["status"];
+    assert!(status == "cancelled" || status == "done", "{cancel}");
+    let done = c.call(
+        "status",
+        json!({"job_id":id,"action":"resume","wait_seconds":15}),
+    );
+    assert_eq!(done["structuredContent"]["status"], "done", "{done}");
+    let r=c.call("build",json!({"project":{"require_evidence":true,"chapters":[{"id":"x","component":{"kind":"rotation"}}]}}));
+    assert_eq!(r["isError"], true);
+    let r = c.call(
+        "build",
+        json!({"source":include_str!("../../../examples/calculus-sweep.noema")}),
+    );
+    assert_eq!(r["structuredContent"]["unverified"], 1, "{r}");
+    let s=c.call("patch",json!({"job_id":r["structuredContent"]["job_id"],"chapter":"lesson","find":"dx","replace":"a"}));
+    assert_eq!(s["isError"], true);
+}
+#[test]
+fn production_wait_and_detached_video() {
+    if std::process::Command::new("ffmpeg")
+        .arg("-version")
+        .output()
+        .is_err()
+    {
+        return;
+    }
+    let out = tempfile::tempdir().unwrap();
+    let args = ["--output-dir", out.path().to_str().unwrap()];
+    let mut c = Client::new(&args);
+    let s = c.call("submit", json!({"project":production_project()}));
+    drop(c);
+    let mut c = Client::new(&args);
+    let r = c.call(
+        "status",
+        json!({"job_id":s["structuredContent"]["job_id"],"wait_seconds":30,"detail":"diagnostic"}),
+    );
+    let b = &r["structuredContent"];
+    assert_eq!(b["status"], "done", "{r}");
+    assert_eq!(b["decoded"]["frames"], 20);
+    assert!(Path::new(b["video"].as_str().unwrap()).is_file());
+}
+
+#[test]
+fn production_files_are_bounded_and_reproducible() {
+    let out = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir().unwrap();
+    let base = root.path();
+    let mut c = Client::new(&[
+        "--output-dir",
+        out.path().to_str().unwrap(),
+        "--root",
+        base.to_str().unwrap(),
+    ]);
+    let quick = c.call("guide", json!({"topic":"quick"}));
+    assert_eq!(quick["structuredContent"]["production_api"], "production-1");
+    assert_eq!(quick["structuredContent"]["restart_required"], false);
+    let source = c.call("guide", json!({"topic":"eigenvector"}));
+    fs::write(
+        base.join("a.noema"),
+        source["content"][0]["text"].as_str().unwrap(),
+    )
+    .unwrap();
+    let plan = c.call("guide", json!({"topic":"plan"}));
+    let mut plan: Value =
+        serde_json::from_str(plan["content"][0]["text"].as_str().unwrap()).unwrap();
+    fs::write(base.join("a.plan.json"), plan.to_string()).unwrap();
+    let mut png = tiny_skia::Pixmap::new(4, 4).unwrap();
+    png.fill(tiny_skia::Color::WHITE);
+    png.save_png(base.join("file.png")).unwrap();
+    let project = json!({"require_evidence":true,"components":{"photo":{"kind":"image","png":"file.png","radius":[0,3]}},
+ "chapters":[{"id":"one","path":"a.noema","plan_path":"a.plan.json"},{"id":"two","component":"photo","checks":[{"at":0,"metric":"rms","value":0,"tolerance":1e-9}]}]});
+    fs::write(base.join("p.noema.json"), project.to_string()).unwrap();
+    let a = c.call("build", json!({"path":"p.noema.json"}));
+    let a = &a["structuredContent"];
+    assert_eq!(a["status"], "done", "{a}");
+    fs::remove_file(base.join("file.png")).unwrap();
+    plan["goals"][0]["entity"] = json!("absent");
+    fs::write(base.join("a.plan.json"), plan.to_string()).unwrap();
+    let b = c.call("build", json!({"job_id":a["job_id"]}));
+    assert_eq!(b["structuredContent"]["reused"], 2);
+    let f = c.call(
+        "build",
+        json!({"video":true,"project":{"chapters":[project["chapters"][0]]}}),
+    );
+    let f = &f["structuredContent"];
+    assert_eq!(f["status"], "failed", "{f}");
+    assert_eq!(f["failed_chapter"], "one");
+    assert!(f.get("video").is_none());
+    let r = c.call("review", json!({"job_id":f["job_id"]}));
+    assert_eq!(r["structuredContent"]["risk_chapter"], "one");
+    assert_eq!(r["content"][1]["type"], "image");
+    let other = out.path().join("a.noema");
+    fs::write(&other, "bad").unwrap();
+    let r = c.call(
+        "build",
+        json!({"project":{"chapters":[{"id":"bad","path":other}]}}),
+    );
+    assert_eq!(r["isError"], true);
+    assert!(r["structuredContent"]["job_id"].is_null());
+}

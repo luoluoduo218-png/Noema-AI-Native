@@ -1,0 +1,29 @@
+dsl_version = "0.2"
+scene "From secant to tangent" (seed: 18) {
+  world {
+    param eps: f64 = 1.5
+    fn f(x) = 0.5 * x^2
+    readout secant_m = (f(1 + eps) - f(1)) / eps as "m_s"
+    readout tangent_m = 1 as "m_t"
+    axes ax = axes_2d(x: [-2.5, 3], y: [-1, 4.5], step: 1)
+    curve graph = plot(f, x: [-2.5, 3]) @role(primary)
+    curve tangent_at_one = tangent(f, at: 1) @role(invariant)
+    curve secant = secant_line(f, x0: 1.0, dx: eps) @role(contrast)
+    assert equal(f(1 + eps), 3.125)
+    fn slope = diff(f)
+    assert equal(at(slope, [1]), 1)
+  }
+  beat shrink_gap (template: split_canvas_derivation(68%, 32%), phrasing: Settle) {
+    slot.canvas: [ax, graph, tangent_at_one, secant]
+    slot.formula: [eps, secant_m, tangent_m]
+    caption: "When the points nearly coincide, how far apart are the slopes?"
+    seq {
+      cue small_gap (duration: range(3s, 7s, pref: 5s)) {
+        sweep(@eps, to: 0.02, scale: log)
+      }
+      cue hold_comparison (duration: range(0.8s, 2s, pref: 1.2s)) {
+        focus([@tangent_at_one, @secant], backdrop: dim)
+      }
+    }
+  }
+}

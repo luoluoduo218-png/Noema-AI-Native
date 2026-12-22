@@ -1,0 +1,24 @@
+dsl_version = "0.2"
+scene "A slice through a folded surface" (seed: 18, theme: "midnight_oklch", aspect: 16:9) {
+  world {
+    fn height(x) = 0.5 * sqrt(x^2)
+    mesh fold = triangle_mesh(
+      [[-2.5,-0.95,1.25],[0,-0.95,0],[2.5,-0.95,1.25],[-2.5,0.95,1.25],[0,0.95,0],[2.5,0.95,1.25]],
+      [[0,1,4],[0,4,3],[1,2,5],[1,5,4]]
+    ) @role(operator)
+    curve section = surface_curve([[-2.5,0,1.25],[0,0,0],[2.5,0,1.25]]) @role(invariant)
+    curve crease = surface_curve([[0,-0.95,0],[0,0.95,0]]) @role(contrast)
+    symbolic scalar z
+    symbolic scalar height_label as "abs(x) / 2" @role(invariant)
+    assert equal(height(-2.5), 1.25)
+    assert equal(height(0), 0)
+  }
+  beat slice (template: top_formula_bottom_visual, phrasing: Settle) {
+    slot.banner: slice_height = (@z == @height_label)
+    slot.canvas: [fold, crease, section]
+    caption: "The section at y = 0 crosses both faces. The crease at x = 0 has zero height."
+    cue read_section (duration: range(4s, 6s, pref: 5s)) {
+      focus([@section, @crease], backdrop: dim)
+    }
+  }
+}

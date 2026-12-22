@@ -1,0 +1,90 @@
+dsl_version = "0.2"
+scene "eigenvector_intuition" (seed: 42, theme: "midnight_oklch", aspect: 16:9) {
+
+  world {
+    // Curated 2x2 nice matrix from RFC-003 394-matrix static table: [[4, 1], [2, 3]]
+    // Eigenvalues: l1 = 5, l2 = 2; Eigenvectors: e1 = [1, 1], e2 = [1, -2]; cos(theta) = -0.316
+    mat A = nice_matrix_2x2(tag: "anisotropic_non_sym", pick: 0)  @role(operator)
+    grid plane = grid_2d(ghost_reference: true)                   @role(ambient)
+    vec v0 = [1, 0]                                               @role(contrast)
+    vec [e1, e2] = eigenvectors(A)                                @role(invariant)
+    scalar [l1, l2] = eigenvalues(A)                              @role(invariant)
+
+    assert distinct_real_eigen(A)
+    assert angle_between(e1, e2) in [50deg, 130deg]
+    assert not_collinear(v0, e1)
+    assert not_collinear(v0, e2)
+    on_degenerate(A): compile_error
+  }
+
+  // Act 1: Hook (Setup) — Break misconception before any abstract definition
+  beat hook_knock_off_span (template: full_canvas_stage, phrasing: Setup) {
+    slot.canvas: [plane, v0, span_line(v0)]
+    caption: "A turns most vectors."
+
+    seq {
+      cue apply_map (duration: range(1.1s, 2.4s, pref: 1.6s), narration_span: opt("span_01")) {
+        transform(plane, by: @A)
+      }
+      cue spot_deflection (duration: range(0.9s, 2.0s, pref: 1.3s), narration_span: opt("span_02")) {
+        focus([@v0, span_line(@v0)], backdrop: dim)
+        annotate(angle_between(@v0.before, @v0.after), text: "Off the line", layer_policy: overlay_with_halo)
+      }
+    }
+  }
+
+  // Act 2-3: Concrete + Invariant (Reveal) — Spotlight invariant axes
+  beat reveal_invariant_axes (template: side_by_side_matrix_geo, phrasing: Reveal, canvas_carryover: exit) {
+    slot.matrix: @A
+    slot.canvas: [plane(transformed: @A), e1, e2, span_line(e1), span_line(e2)]
+    caption: "Both stay on their lines."
+
+    use macro invariant_tracking(subject: [@e1, @e2], transform: @A, trace: span_line)
+    par {
+      cue lock_focus (duration: range(1.0s, 2.2s, pref: 1.4s), narration_span: opt("span_03")) {
+        focus([@e1, @e2, span_line(@e1), span_line(@e2)], backdrop: dim)
+      }
+      cue show_scales (duration: range(1.0s, 2.2s, pref: 1.5s), narration_span: opt("span_04")) {
+        measure(@e1, ratio: @l1, style: bracket_pulse)
+        measure(@e2, ratio: @l2, style: bracket_pulse)
+      }
+    }
+  }
+
+  // Phrase Barrier #1 (Settle) — Cognitive breathing room & incremental cache wall
+  beat settle_visual_pause (template: before_after_dual, phrasing: Settle) {
+    use macro before_after_side_by_side(
+      before: [plane, @v0, @e1, @e2],
+      after:  [plane(transformed: @A), @v0, @e1, @e2],
+      sync_camera: true
+    )
+    caption: "Eigenvalues set the scale."
+
+    cue compare_hold (duration: range(1.5s, 3.0s, pref: 2.1s), narration_span: opt("span_05")) {
+      focus([@e1, @e2, @v0], backdrop: dim)
+    }
+  }
+
+  // Act 4-5: Formalize + Final Settle (Phrase Barrier #2) — ≤ 2 ops per rewrite step
+  beat formalize_equation (template: split_canvas_derivation(65%, 35%), phrasing: Settle) {
+    slot.canvas: [plane(transformed: @A), @e1, @e2, span_line(@e1), span_line(@e2)]
+    slot.derivation: [
+      eq1 = (@A * @e1 == @l1 * @e1),
+      eq2 = rewrite(eq1, op: move_term(@l1 * @e1, to: lhs)),
+      eq3 = rewrite(eq2, op: factor_out(@e1))
+    ]
+    caption: "A scales e1 by its eigenvalue."
+
+    seq {
+      cue link_geo_eq (duration: range(1.0s, 2.2s, pref: 1.5s), narration_span: opt("span_06")) {
+        link_pulse(eq1.@e1, [@e1, span_line(@e1)])
+      }
+      cue derive_steps (duration: range(1.6s, 3.4s, pref: 2.4s), narration_span: opt("span_07")) {
+        stagger(0.45s) {
+          reveal(eq2)
+          reveal(eq3)
+        }
+      }
+    }
+  }
+}

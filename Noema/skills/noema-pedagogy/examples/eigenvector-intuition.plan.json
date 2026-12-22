@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "question": "How can you tell whether an arrow stays on its line?",
+  "transfer": "If an arrow reverses and halves in length, is it still an eigenvector? Why?",
+  "goals": [
+    {
+      "during": "reveal_invariant_axes",
+      "skip_seconds": 0.38,
+      "entity": "e1",
+      "at": "all",
+      "condition": {
+        "kind": "same_line"
+      }
+    },
+    {
+      "during": "show_scales",
+      "entity": "e1",
+      "at": "middle",
+      "condition": {
+        "kind": "signed_label"
+      }
+    },
+    {
+      "during": "compare_hold",
+      "entity": "e1",
+      "at": "all",
+      "condition": {
+        "kind": "length_ratio",
+        "measure_cue": "show_scales"
+      }
+    },
+    {
+      "during": "reveal_invariant_axes",
+      "skip_seconds": 0.38,
+      "entity": "e2",
+      "at": "all",
+      "condition": {
+        "kind": "same_line"
+      }
+    },
+    {
+      "during": "show_scales",
+      "entity": "e2",
+      "at": "middle",
+      "condition": {
+        "kind": "signed_label"
+      }
+    },
+    {
+      "during": "compare_hold",
+      "entity": "e2",
+      "at": "all",
+      "condition": {
+        "kind": "length_ratio",
+        "measure_cue": "show_scales"
+      }
+    }
+  ]
+}

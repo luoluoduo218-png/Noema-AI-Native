@@ -1,0 +1,10 @@
+[package]
+name="noema-bench"
+version.workspace=true
+edition.workspace=true
+[dependencies]
+noema-ir.workspace=true
+noema-dsl.workspace=true
+noema-solver.workspace=true
+noema-checker.workspace=true
+serde_json.workspace=true

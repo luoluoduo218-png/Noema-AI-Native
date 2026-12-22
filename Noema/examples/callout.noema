@@ -1,0 +1,19 @@
+dsl_version = "0.2"
+scene "Follow a moving arrow" (aspect: 16:9, theme: "midnight_oklch") {
+  world {
+    vec v = [1, 0.5] @role(contrast)
+    mat shear = [[1, 0], [1, 1]]
+  }
+  beat direction (template: full_canvas_stage) {
+    slot.canvas: [grid_2d(), v]
+    caption: "The shear tilts the arrow up."
+    seq {
+      cue explain (duration: range(1s, 2s, pref: 1.5s)) {
+        callout(@v, text: "Watch the tip", side: right)
+      }
+      cue move (duration: range(1s, 3s, pref: 2s)) {
+        transform(@v, by: @shear)
+      }
+    }
+  }
+}

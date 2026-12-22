@@ -1,0 +1,16 @@
+[package]
+name = "noema-solver"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+noema-ir = { path = "../noema-ir" }
+noema-math.workspace = true
+noema-math-layout = { path = "../noema-math-layout" }
+taffy = { version = "=0.9.1", default-features = false, features = ["std", "taffy_tree", "flexbox"] }
+libm.workspace = true
+blake3.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+noema-dsl = { path = "../noema-dsl" }

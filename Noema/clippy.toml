@@ -1,0 +1,2 @@
+disallowed-methods = ["f64::sin","f64::cos","f64::tan","f64::exp","f64::ln","f64::powf","f64::sqrt"]
+disallowed-types = ["std::collections::HashMap","std::collections::HashSet"]
