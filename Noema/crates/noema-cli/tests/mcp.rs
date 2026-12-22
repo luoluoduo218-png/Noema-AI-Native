@@ -647,3 +647,162 @@ fn compact_repairs_only_an_unambiguous_markdown_wrapper() {
         assert!(failed["structuredContent"]["video"].is_null());
     }
 }
+
+#[test]
+fn sketches_save_editable_source_and_preserve_explicit_goals() {
+    let out = tempfile::tempdir().unwrap();
+    let mut client = Client::new(&["--compact", "--output-dir", out.path().to_str().unwrap()]);
+    let call = client.call(
+        "make",
+        json!({"sketch":{"plot":"x^2","sweep":[0,2],"expect":4,"caption":"Follow the curve."}}),
+    );
+    let job = &call["structuredContent"];
+    assert_eq!(job["status"], "done", "{job}");
+    assert_eq!(job["unverified"], 0);
+    assert_eq!(job["frames"], 180);
+    assert!(job.get("source").is_none() && job.get("plan").is_none());
+    let folder = out.path().join(job["job_id"].as_str().unwrap());
+    let source = fs::read_to_string(folder.join("source-0.noema")).unwrap();
+    let plan: Value =
+        serde_json::from_slice(&fs::read(folder.join("plan-0.plan.json")).unwrap()).unwrap();
+    assert_eq!(plan["goals"].as_array().unwrap().len(), 3);
+    let again = client.call("make", json!({"source":source,"plan":plan}));
+    let second = out
+        .path()
+        .join(again["structuredContent"]["job_id"].as_str().unwrap());
+    let report = |p: &Path| -> Value {
+        serde_json::from_slice(&fs::read(p.join("report-0.json")).unwrap()).unwrap()
+    };
+    assert_eq!(report(&folder)["hash"], report(&second)["hash"]);
+    let edit = client.call(
+        "edit",
+        json!({"job_id":job["job_id"],"set":{"seconds":4,"caption":"The new caption."}}),
+    );
+    assert_eq!(edit["structuredContent"]["frames"], 150, "{edit}");
+    assert_eq!(
+        fs::read_to_string(folder.join("source-0.noema")).unwrap(),
+        source
+    );
+    let failed = client.call("edit", json!({"job_id":job["job_id"],"set":{"plot":"x^3"}}));
+    assert_eq!(failed["structuredContent"]["status"], "failed", "{failed}");
+    let erase = client.call(
+        "edit",
+        json!({"job_id":job["job_id"],"set":{"expect":null}}),
+    );
+    assert_eq!(erase["isError"], true);
+    let repeat = client.call("make", json!({"job_id":job["job_id"]}));
+    assert_eq!(repeat["structuredContent"]["reused"], 1, "{repeat}");
+    let copy = out
+        .path()
+        .join(repeat["structuredContent"]["job_id"].as_str().unwrap());
+    assert_eq!(
+        fs::read_to_string(copy.join("source-0.noema")).unwrap(),
+        source
+    );
+}
+
+#[test]
+fn sketches_accept_parametric_and_secant_motion_and_reject_bad_inputs() {
+    let out = tempfile::tempdir().unwrap();
+    let mut client = Client::new(&["--compact", "--output-dir", out.path().to_str().unwrap()]);
+    let check = client.call(
+        "make",
+        json!({"project":{"require_evidence":true,"fps":12,"chapters":[
+            {"id":"slope","sketch":{"plot":"0.5*x^2","at":1,"sweep":[1.5,0.02],"expect":1.01}},
+            {"id":"path","sketch":{"plot":["cos(t)","sin(2*t)"],"sweep":[std::f64::consts::PI,0],"expect":0}}
+        ]}}),
+    );
+    let s = &check["structuredContent"];
+    assert_eq!(s["status"], "done", "{s}");
+    assert_eq!(s["unverified"], 0);
+    for sketch in [
+        json!({"plot":"x^2","sweep":[-1,1],"at":0}),
+        json!({"plot":"x^2","sweep":[1,1]}),
+        json!({"plot":"x","sweep":[0,2],"x":[0,1]}),
+        json!({"plot":"x","sweep":[0,2],"step":0}),
+        json!({"plot":"1/x","sweep":[-1,1]}),
+        json!({"plot":"x } beat bad {","sweep":[0,1]}),
+        json!({"plot":"x","sweep":[0,1],"extra":true}),
+        json!({"plot":["t","t^2"],"sweep":[0,1],"at":1}),
+    ] {
+        let bad = client.call("make", json!({"sketch":sketch}));
+        assert_eq!(
+            bad["structuredContent"]["error"]["code"], "E_SKETCH",
+            "{bad}"
+        );
+    }
+    let mixed = client.call(
+        "make",
+        json!({"sketch":{"plot":"x","sweep":[0,1]},"source":"bad"}),
+    );
+    assert_eq!(mixed["isError"], true);
+}
+
+#[test]
+fn single_video_preserves_chapter_markers_on_first_export_and_after_rename() {
+    if Command::new("ffmpeg").arg("-version").output().is_err() {
+        return;
+    }
+    let out = tempfile::tempdir().unwrap();
+    let mut c = Client::new(&["--compact", "--output-dir", out.path().to_str().unwrap()]);
+    for (i, id) in ["original", "renamed"].into_iter().enumerate() {
+        let reply = c.call(
+            "make",
+            json!({"video":true,"width":320,"fps":12,
+            "project":{"chapters":[{"id":id,"sketch":{"plot":"x^2","sweep":[0,2],"expect":4}}]}}),
+        );
+        let job = &reply["structuredContent"];
+        assert_eq!(job["status"], "done", "{reply}");
+        let dir = out.path().join(job["job_id"].as_str().unwrap());
+        let movie = dir.join("movie.mp4");
+        if i == 0 {
+            assert_eq!(
+                fs::read(&movie).unwrap(),
+                fs::read(dir.join("part-0.mp4")).unwrap()
+            );
+        } else {
+            assert_eq!(job["reused_video"], 1);
+        }
+        let metadata = Command::new("ffmpeg")
+            .args(["-v", "error", "-i"])
+            .arg(&movie)
+            .args(["-f", "ffmetadata", "-"])
+            .output()
+            .unwrap();
+        let text = String::from_utf8(metadata.stdout).unwrap();
+        assert!(metadata.status.success());
+        assert_eq!(text.matches("[CHAPTER]").count(), 1, "{text}");
+        assert!(
+            text.lines().any(|line| line == format!("title={id}")),
+            "{text}"
+        );
+        // MP4 timescales may change on remux. Check six seconds in either timebase.
+        let number = |prefix: &str| {
+            text.lines()
+                .find_map(|l| l.strip_prefix(prefix))
+                .unwrap()
+                .parse::<u64>()
+                .unwrap()
+        };
+        assert_eq!(number("START="), 0);
+        assert_eq!(number("END="), 6 * number("TIMEBASE=1/"));
+    }
+}
+
+#[test]
+fn full_server_builds_and_patches_sketch_without_resending_source() {
+    let out = tempfile::tempdir().unwrap();
+    let mut c = Client::new(&["--output-dir", out.path().to_str().unwrap()]);
+    let first = c.call(
+        "build",
+        json!({"project":{"sketch":{"plot":"x^2","sweep":[0,2],"expect":4}}}),
+    );
+    let job = &first["structuredContent"];
+    assert_eq!(job["status"], "done", "{first}");
+    let edit = c.call(
+        "patch",
+        json!({"job_id":job["job_id"],"chapter":"lesson","set":{"seconds":2}}),
+    );
+    assert_eq!(edit["structuredContent"]["frames"], 90, "{edit}");
+    assert_eq!(edit["structuredContent"]["unverified"], 0, "{edit}");
+}

@@ -4,6 +4,7 @@ mod clips;
 mod components;
 mod media;
 mod repair;
+mod sketch;
 use crate::{fail, save};
 use components::{Component, Native};
 use noema_ir::{Diagnostic, FrameClock, ResolvedScene, Result};
@@ -57,6 +58,8 @@ pub struct Project {
 pub struct Chapter {
     pub id: String,
     pub source: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sketch: Option<Json>,
     pub component: Option<Component>,
     #[serde(default = "seconds")]
     seconds: f64,
@@ -82,6 +85,12 @@ struct Probe {
 impl Project {
     /// Resolve author files just once. Workers only receive immutable copies.
     pub fn resolve(mut input: Json, root: Option<&Path>) -> Result<Self> {
+        if let Some(spec) = input.as_object_mut().and_then(|o| o.remove("sketch")) {
+            if input.get("chapters").is_some() {
+                return Err(err("use sketch or chapters"));
+            }
+            input["chapters"] = json!([{"id":"lesson","sketch":spec}]);
+        }
         let mut total = 0;
         let rooted = |value: &Json, suffix: &str| -> Result<PathBuf> {
             let base = root
@@ -210,14 +219,26 @@ impl Project {
             if !ids.insert(&ch.id)
                 || ch.id.is_empty()
                 || ch.id.len() > 96
-                || ch.source.is_some() == ch.component.is_some()
+                || [
+                    ch.source.is_some(),
+                    ch.component.is_some(),
+                    ch.sketch.is_some(),
+                ]
+                .into_iter()
+                .filter(|v| *v)
+                .count()
+                    != 1
             {
                 return Err(err(
-                    "each chapter requires a unique id and exactly one source or component",
+                    "each chapter requires a unique id and exactly one source, sketch or component",
                 ));
             }
-            if let Some(s) = &ch.source {
-                if s.len() > 1048576
+            if ch.source.is_some() || ch.sketch.is_some() {
+                if ch.source.as_ref().is_some_and(|s| s.len() > 1048576)
+                    || ch
+                        .sketch
+                        .as_ref()
+                        .is_some_and(|v| ch.plan.is_some() || !v.is_object())
                     || !ch.checks.is_empty()
                     || !ch.caption.is_empty()
                     || !ch.label.is_empty()
@@ -225,7 +246,7 @@ impl Project {
                     || ch.seconds != seconds()
                 {
                     return Err(err(
-                        "DSL chapters use inline source (<=1 MiB) and optional plan only",
+                        "use DSL source and optional plan, or a sketch object with its own checks",
                     ));
                 }
             } else if !(0.04..=3600.).contains(&ch.seconds)
@@ -380,7 +401,19 @@ fn prepare(
     index: usize,
 ) -> Result<(Program, f64, Json, Vec<f64>)> {
     let detail = |v: &Json| store(dir, &format!("report-{index}.json"), v);
-    if let Some(src) = &c.source {
+    let generated = c.sketch.as_ref().map(sketch::expand).transpose()?;
+    if let Some((source, plan)) = &generated {
+        save(
+            &dir.join(format!("source-{index}.noema")),
+            source.as_bytes(),
+        )?;
+        store(dir, &format!("plan-{index}.plan.json"), plan)?;
+    }
+    if let Some(src) = c
+        .source
+        .as_ref()
+        .or_else(|| generated.as_ref().map(|(src, _)| src))
+    {
         let body = if p.auto_repair {
             repair::fenced_lesson(src)
         } else {
@@ -397,6 +430,7 @@ fn prepare(
         let plan = c
             .plan
             .clone()
+            .or_else(|| generated.map(|(_, plan)| plan))
             .map(serde_json::from_value::<noema_checker::evidence::Plan>)
             .transpose()
             .map_err(err)?;
@@ -550,8 +584,11 @@ fn digest(path: &Path) -> Result<String> {
         .to_hex()
         .to_string())
 }
-fn files(i: usize, video: bool) -> Vec<String> {
+fn files(i: usize, video: bool, ch: &Chapter) -> Vec<String> {
     let mut v = vec![format!("report-{i}.json"), format!("proof-{i}.png")];
+    if ch.sketch.is_some() {
+        v.extend([format!("source-{i}.noema"), format!("plan-{i}.plan.json")]);
+    }
     if video {
         v.push(format!("part-{i}.mp4"))
     }
@@ -575,7 +612,7 @@ pub fn inherit(from: &Path, to: &Path, p: &Project) -> Result<()> {
         {
             continue;
         }
-        for name in files(i, p.video)
+        for name in files(i, p.video, &p.chapters[i])
             .into_iter()
             .chain([format!("cache-{i}.json")])
         {
@@ -618,7 +655,7 @@ fn chapter(p: &Project, i: usize, dir: &Path, clips: &clips::Clips) -> Result<Js
     let record = format!("cache-{i}.json");
     if let Ok(old) = read_json(&dir.join(&record)) {
         if old["key"] == cache_key()?
-            && files(i, video)
+            && files(i, video, ch)
                 .iter()
                 .all(|name| digest(&dir.join(name)).is_ok_and(|s| old["files"][name] == s))
         {
@@ -630,7 +667,7 @@ fn chapter(p: &Project, i: usize, dir: &Path, clips: &clips::Clips) -> Result<Js
             return Ok(meta);
         }
     }
-    if p.require_evidence && ch.plan.is_none() && ch.checks.is_empty() {
+    if p.require_evidence && ch.plan.is_none() && ch.sketch.is_none() && ch.checks.is_empty() {
         return Err(err("chapter lacks required plan/checks"));
     }
     let (program, duration, meta, times) = prepare(p, ch, dir, i)?;
@@ -645,9 +682,20 @@ fn chapter(p: &Project, i: usize, dir: &Path, clips: &clips::Clips) -> Result<Js
         .as_ref()
         .is_some_and(|key| clips.restore(key, &file).is_some());
     if video && !reused_video {
+        let markers = (p.chapters.len() == 1)
+            .then(|| media::write_index(dir, p, [clock.frames as u64]))
+            .transpose()?;
         for attempt in 0..2 {
-            let encode = noema_render::encode_frames(
-                clock,
+            let scene = match &program {
+                Program::Lesson(ir, _) => Some(ir.as_ref()),
+                Program::Native(_) => None,
+            };
+            let encode = noema_render::encode_plan(
+                noema_render::VideoPlan {
+                    clock,
+                    scene: if attempt == 0 { scene } else { None },
+                    chapters: markers.as_deref(),
+                },
                 p.width,
                 p.height(),
                 &file,
@@ -679,7 +727,7 @@ fn chapter(p: &Project, i: usize, dir: &Path, clips: &clips::Clips) -> Result<Js
         }
     }
     let mut hashes = BTreeMap::new();
-    for name in files(i, video) {
+    for name in files(i, video, ch) {
         hashes.insert(name.clone(), digest(&dir.join(name))?);
     }
     let mut result = json!({"id":ch.id,"frames":clock.frames,"duration":duration,"proof_times":thumb,"verification":meta,"reused":false});

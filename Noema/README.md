@@ -43,6 +43,8 @@ To change the lesson, edit the source and recompile the JSON, or pass the .noema
 
 For v0.2, add `--compact` immediately after `mcp` in the configuration below to expose only `make`, `edit` and `inspect`. Create the output directory first. Try `make` with `{"example":"secant"}` to run a checked lesson, or add `"video":true` to render it. See [compact setup, repair limits and benchmarks](docs/v0.2.md).
 
+For a custom curve, send `{"sketch":{"plot":"x^2","sweep":[0,2],"expect":4},"video":true}` to `make`. Noema saves a video, editable source and a verification plan. See [sketches and first-render measurements](docs/v0.2.1.md).
+
 ### Full interface
 
 Build the release executable above, then run `mkdir -p build/mcp`. For an MCP client with stdio support, use the following configuration. Replace each example path with the absolute path on your machine.

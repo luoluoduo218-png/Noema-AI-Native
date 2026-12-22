@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 #[derive(Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Build {
-    /// Inline project JSON. Alternatively use source or a rooted path. See guide topic production.
+    /// Project JSON, e.g. {sketch:{plot:"x^2",sweep:[0,2],expect:4}}. See guide topic production.
     project: Option<Json>,
     /// Reuse a persisted project instead of transmitting the source.
     job_id: Option<String>,
@@ -46,7 +46,7 @@ pub(super) struct Patch {
     chapter: String,
     /// Supply a new chapter object with the same id, or a unique find/replace in its DSL.
     replacement: Option<Json>,
-    /// Change native fields without resending a chapter. Keep its checks and type.
+    /// Update sketch or native fields. Keeps existing expectations.
     set: Option<Json>,
     find: Option<String>,
     replace: Option<String>,
@@ -56,6 +56,7 @@ pub(super) struct Patch {
 }
 #[derive(Deserialize, schemars::JsonSchema, Default)]
 #[serde(rename_all = "lowercase")]
+#[schemars(inline)]
 enum Action {
     #[default]
     Read,
@@ -428,12 +429,23 @@ pub(super) fn patch(local: &Local, b: Patch) -> EngineResult<Reply> {
         .ok_or_else(|| invalid("unknown chapter"))?;
     match (b.replacement, b.find, b.replace, b.set) {
         (None, None, None, Some(Json::Object(fields))) if !fields.is_empty() => {
-            if !item["component"].is_object() {
+            let sketch = item["sketch"].is_object();
+            if !sketch && !item["component"].is_object() {
                 return Err(invalid(
-                    "set requires a native component; use find and replace for DSL",
+                    "set requires a sketch or component; use find and replace for DSL",
                 ));
             }
             for (key, value) in fields {
+                if sketch {
+                    if key == "expect"
+                        && !item["sketch"]["expect"].is_null()
+                        && value != item["sketch"]["expect"]
+                    {
+                        return Err(invalid("set cannot replace an existing expected value"));
+                    }
+                    item["sketch"][key] = value;
+                    continue;
+                }
                 match key.as_str() {
                     "title" | "caption" | "label" | "seconds" => item[key] = value,
                     "kind" => return Err(invalid("set cannot change component type")),
@@ -446,7 +458,7 @@ pub(super) fn patch(local: &Local, b: Patch) -> EngineResult<Reply> {
         (None, Some(find), Some(replace), None) => {
             let source = item["source"]
                 .as_str()
-                .ok_or_else(|| invalid("replace the entire component chapter"))?;
+                .ok_or_else(|| invalid("use set to edit a sketch or native chapter"))?;
             if find.is_empty()
                 || source.find(&find).is_none()
                 || source.find(&find) != source.rfind(&find)

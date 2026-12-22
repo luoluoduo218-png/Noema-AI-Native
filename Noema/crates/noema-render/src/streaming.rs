@@ -1,4 +1,4 @@
-use super::{bytes, CpuRenderer, RendererBackend};
+use super::{bytes, holds::Holds, CpuRenderer, RendererBackend};
 use noema_ir::ResolvedScene;
 use rayon::prelude::*;
 use std::{
@@ -123,7 +123,12 @@ pub fn video(
 ) -> Result<(), String> {
     let clock = noema_ir::FrameClock::new(ir.duration, fps)?;
     let cpu = CpuRenderer::new(ir);
-    encode_frames(clock, w, h, output, audio, profile, |i, out| {
+    let plan = VideoPlan {
+        clock,
+        scene: Some(ir),
+        chapters: None,
+    };
+    encode_plan(plan, w, h, output, audio, profile, |i, out| {
         cpu.render_frame(&noema_ir::eval(ir, clock.time(i).unwrap()), w, h, out)
     })
 }
@@ -138,6 +143,40 @@ pub fn encode_frames(
     profile: VideoProfile,
     draw: impl Fn(usize, &mut [u8]) -> Result<(), String> + Sync,
 ) -> Result<(), String> {
+    encode_plan(
+        VideoPlan {
+            clock,
+            scene: None,
+            chapters: None,
+        },
+        w,
+        h,
+        output,
+        audio,
+        profile,
+        draw,
+    )
+}
+
+/// Supply a scene only for an unmodified CPU render. Overlay callbacks use
+/// encode_frames so they always see every sample, even during a visual hold.
+pub struct VideoPlan<'a> {
+    pub clock: noema_ir::FrameClock,
+    pub scene: Option<&'a ResolvedScene>,
+    /// Optional FFmetadata file with chapter markers for the finished movie.
+    pub chapters: Option<&'a Path>,
+}
+
+pub fn encode_plan(
+    plan: VideoPlan<'_>,
+    w: u32,
+    h: u32,
+    output: &Path,
+    audio: Option<&Path>,
+    profile: VideoProfile,
+    draw: impl Fn(usize, &mut [u8]) -> Result<(), String> + Sync,
+) -> Result<(), String> {
+    let clock = plan.clock;
     let frames = clock.frames;
     let fps = clock.fps;
     bytes(w, h)?;
@@ -166,7 +205,15 @@ pub fn encode_frames(
         "pipe:0",
     ]);
     if let Some(a) = audio {
-        cmd.arg("-i").arg(a).args([
+        cmd.arg("-i").arg(a);
+    }
+    if let Some(metadata) = plan.chapters {
+        cmd.args(["-f", "ffmetadata", "-i"])
+            .arg(metadata)
+            .args(["-map_chapters", if audio.is_some() { "2" } else { "1" }]);
+    }
+    if audio.is_some() {
+        cmd.args([
             "-map",
             "0:v:0",
             "-map",
@@ -199,7 +246,12 @@ pub fn encode_frames(
     };
     // Explicit first conversion from full-range sRGB into nonlinear Y'CbCr 4:4:4,
     // then sRGB EOTF -> BT.709 OETF and final chroma subsampling in colorspace.
-    let filters=format!("scale=out_color_matrix=bt709:out_range=tv,format=yuv444p,colorspace=ispace=bt709:iprimaries=bt709:itrc=srgb:irange=tv:all=bt709:range=tv:format={pixel}");
+    let holds = match (plan.scene, audio, profile) {
+        (Some(ir), None, VideoProfile::H264) => Holds::detect(ir, clock),
+        _ => Holds::default(),
+    };
+    let mut filters=format!("scale=out_color_matrix=bt709:out_range=tv,format=yuv444p,colorspace=ispace=bt709:iprimaries=bt709:itrc=srgb:irange=tv:all=bt709:range=tv:format={pixel}");
+    filters.push_str(&holds.filter);
     cmd.args(["-vf", &filters, "-c:v", codec]);
     match profile {
         VideoProfile::H264 | VideoProfile::H264_444 => {
@@ -240,12 +292,16 @@ pub fn encode_frames(
         .spawn()
         .map_err(|e| format!("could not launch FFmpeg: {e}"))?;
     let render = stream_frames(
-        frames,
+        if holds.frames.is_empty() {
+            frames
+        } else {
+            holds.frames.len()
+        },
         w,
         h,
         &mut child.stdin.take().ok_or("missing FFmpeg stdin")?,
         CHUNK_SIZE.min(rayon::current_num_threads().saturating_mul(2)),
-        draw,
+        |i, out| draw(holds.frames.get(i).copied().unwrap_or(i), out),
     );
     let status = child.wait().map_err(|e| format!("FFmpeg: {e}"))?;
     if !status.success() {

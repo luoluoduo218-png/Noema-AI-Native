@@ -1,5 +1,6 @@
 //! Deterministic stateless CPU frames, bounded frame streaming, and optional Vello rendering.
 mod geometry;
+mod holds;
 #[cfg(feature = "desktop")]
 mod player;
 mod streaming;
@@ -14,7 +15,9 @@ use kurbo::{Affine, BezPath, PathEl};
 use noema_ir::raster3d;
 use noema_ir::{Draw, FrameScene, ResolvedScene};
 use std::path::Path;
-pub use streaming::{encode_frames, export_video_stream, video, VideoProfile, CHUNK_SIZE};
+pub use streaming::{
+    encode_frames, encode_plan, export_video_stream, video, VideoPlan, VideoProfile, CHUNK_SIZE,
+};
 use tiny_skia::{
     Color, FillRule, LineCap, LineJoin, Paint, PathBuilder, PixmapMut, Stroke, Transform,
 };

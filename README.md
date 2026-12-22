@@ -17,9 +17,9 @@ Download the HTML file and open it locally. Drag the timeline to **5.7 seconds**
 
 No Rust installation is needed. MP4 export requires FFmpeg with libx264. The Windows preview is unsigned and has not been tested on Windows. The macOS build is not notarized. See [release notes and checksums](https://github.com/luoluoduo218-png/Noema-AI-Native/releases/tag/v0.1.0).
 
-## New in the v0.2 source
+## New in the v0.2.1 source
 
-An AI agent can now check a lesson and its math plan with one `make` call, revise it with `edit` and request an image or a job update with `inspect`. The compact server exposes three tools. Project builds can reuse verified video clips across independent runs in the same output directory. See the [v0.2 setup and measurements](Noema/docs/v0.2.md).
+Send `{"sketch":{"plot":"x^2","sweep":[0,2],"expect":4},"video":true}` to `make` on the [compact server](Noema/docs/v0.2.md). Noema writes the scene, checks the math and renders the video. Use `edit` to change a field and `inspect` to review the result. The renderer now skips redundant drawing during pauses on the first export. See [examples and measurements](Noema/docs/v0.2.1.md).
 
 ## Build from source
 

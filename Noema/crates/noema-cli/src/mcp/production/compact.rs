@@ -8,6 +8,8 @@ pub(crate) struct Compact(pub(crate) Local);
 #[derive(Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 struct Make {
+    /// Use {plot:"x^2",sweep:[0,2]} or plot:["cos(t)","sin(t)"]. Add at for secant offsets. Optional caption, seconds, expect (final y or slope).
+    sketch: Option<Json>,
     example: Option<Example>,
     path: Option<PathBuf>,
     source: Option<String>,
@@ -49,6 +51,7 @@ struct Inspect {
 
 #[derive(Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "kebab-case")]
+#[schemars(inline)]
 enum Example {
     Eigenvector,
     Secant,
@@ -85,10 +88,17 @@ impl Example {
 
 #[tool_router]
 impl Compact {
-    /// Check a bundled example with math goals, path, DSL source, project or job_id. Optional plan_path or plan for DSL. Video and background default off.
+    /// Check a sketch, example, path, source, project or job_id. Add video=true to export.
     #[tool(annotations(open_world_hint = false))]
     async fn make(&self, Parameters(mut m): Parameters<Make>) -> Reply {
         let local = self.0.clone();
+        let sketch = m.sketch.is_some();
+        if let Some(spec) = m.sketch {
+            if m.project.is_some() || m.example.is_some() {
+                return Reply::structured_error(json!(invalid("use sketch, example or project")));
+            }
+            m.project = Some(json!({"sketch":spec}));
+        }
         if let Some(example) = m.example {
             if m.path.is_some()
                 || m.source.is_some()
@@ -108,7 +118,8 @@ impl Compact {
                 Err(e) => return Reply::structured_error(json!(invalid(e.to_string()))),
             };
         }
-        let single = m.source.is_some()
+        let single = sketch
+            || m.source.is_some()
             || m.path
                 .as_ref()
                 .is_some_and(|p| p.extension().is_some_and(|x| x == "noema"));
@@ -128,7 +139,7 @@ impl Compact {
         blocking(move || build(&local, b, m.background.unwrap_or(false))).await
     }
 
-    /// Fork a job. Use unique find + replace for DSL or set fields on a native component. Chapter defaults to lesson. Video defaults off.
+    /// Fork by job_id. Use set for sketches/components or unique find + replace for DSL.
     #[tool(annotations(open_world_hint = false))]
     async fn edit(&self, Parameters(e): Parameters<Edit>) -> Reply {
         let local = self.0.clone();
@@ -146,7 +157,7 @@ impl Compact {
         blocking(move || patch(&local, b)).await
     }
 
-    /// Read or wait for a job. Set full for details or image for storyboard/chapter. Use topic alone for help.
+    /// Job status, image or full details. Use topic alone for help.
     #[tool(annotations(open_world_hint = false))]
     async fn inspect(&self, Parameters(i): Parameters<Inspect>) -> Reply {
         if let Some(topic) = i.topic {
@@ -160,10 +171,18 @@ impl Compact {
             {
                 return Reply::structured_error(json!(invalid("supply topic alone")));
             }
+            if topic == "sketch" {
+                return Reply::structured(json!({
+                    "function":{"plot":"x^2","sweep":[0,2],"expect":4},
+                    "secant":{"plot":"sin(x)","at":0,"sweep":[1,0.01]},
+                    "curve":{"plot":["cos(t)","sin(2*t)"],"sweep":[0,std::f64::consts::TAU]},
+                    "options":"title, caption, x/y bounds, step, seconds of motion (5) then 1s hold. expect checks final y or secant slope. Edit with set."
+                }));
+            }
             if matches!(topic.as_str(), "index" | "production" | "editing") {
                 return Reply::structured(json!({
-                    "make":"Pass path, source, project, example or job_id. Add video=true for MP4. Single lessons default to auto_repair.",
-                    "edit":"Pass job_id and chapter (default lesson). For DSL use unique find + replace. For native use set. Add video=true to render.",
+                    "make":"Pass sketch, path, source, project, example or job_id. Add video=true for MP4. Single lessons default to auto_repair.",
+                    "edit":"Pass job_id and chapter (default lesson). For DSL use unique find + replace. For sketches and components use set. Add video=true to render.",
                     "inspect":"Use job_id with wait_seconds, full or image. Topics include quick, dsl, components, observations and templates."
                 }));
             }

@@ -218,3 +218,114 @@ fn gpu_depth_test_and_vector_overlay() {
     assert_eq!(pixel(&frame, 12, 12), [235, 33, 22, 255]);
     assert_eq!(pixel(&frame, 31, 31), ir.background);
 }
+
+#[test]
+fn hold_elision_preserves_every_decoded_sample_and_caption_boundary() {
+    use noema_render::{encode_frames, encode_plan, RendererBackend, VideoPlan, VideoProfile};
+    use std::{
+        process::Command,
+        sync::atomic::{AtomicUsize, Ordering},
+    };
+    let ffmpeg = std::env::var_os("FFMPEG").unwrap_or_else(|| "ffmpeg".into());
+    if Command::new(&ffmpeg).arg("-version").output().is_err() {
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let mut ir = scene();
+    let marker = draw(
+        "fixed",
+        0,
+        Shape::Circle {
+            center: [12., 12.],
+            radius: 6.,
+        },
+        [88, 120, 222, 255],
+    );
+    let mut moving = marker.clone();
+    moving.shape = Shape::Circle {
+        center: [23., 21.],
+        radius: 5.,
+    };
+    ir.tracks.push(Track {
+        keys: vec![
+            Key {
+                time: 0.,
+                draw: marker.clone(),
+            },
+            Key {
+                time: 0.31,
+                draw: marker,
+            },
+            Key {
+                time: 0.62,
+                draw: moving.clone(),
+            },
+            Key {
+                time: 1.,
+                draw: moving,
+            },
+        ],
+    });
+    ir.captions.push(noema_ir::CaptionSpan {
+        start: 0.72,
+        end: 0.87,
+        text: "flash".into(),
+        lines: vec![draw(
+            "flash",
+            4,
+            Shape::Rect {
+                rect: [2., 2., 27., 6.],
+                radius: 0.,
+            },
+            [255, 255, 255, 255],
+        )],
+    });
+    let cpu = CpuRenderer::new(&ir);
+    let clock = noema_ir::FrameClock::new(1., 60).unwrap();
+    let run = |fast: bool| {
+        let output = tmp.path().join(if fast { "holds.mp4" } else { "full.mp4" });
+        let draws = AtomicUsize::new(0);
+        let frame = |i, buf: &mut [u8]| {
+            draws.fetch_add(1, Ordering::Relaxed);
+            cpu.render_frame(&noema_ir::eval(&ir, clock.time(i).unwrap()), 32, 32, buf)
+        };
+        if fast {
+            encode_plan(
+                VideoPlan {
+                    clock,
+                    scene: Some(&ir),
+                    chapters: None,
+                },
+                32,
+                32,
+                &output,
+                None,
+                VideoProfile::H264,
+                frame,
+            )
+            .unwrap();
+            assert!(draws.load(Ordering::Relaxed) < 42);
+        } else {
+            encode_frames(clock, 32, 32, &output, None, VideoProfile::H264, frame).unwrap();
+            assert_eq!(draws.load(Ordering::Relaxed), 60);
+        }
+        let decode = Command::new(&ffmpeg)
+            .args(["-v", "error", "-i"])
+            .arg(output)
+            .args([
+                "-fps_mode",
+                "passthrough",
+                "-pix_fmt",
+                "rgba",
+                "-f",
+                "rawvideo",
+                "-",
+            ])
+            .output()
+            .unwrap();
+        assert!(decode.status.success());
+        assert_eq!(decode.stdout.len(), 60 * 32 * 32 * 4);
+        decode.stdout
+    };
+    assert!(run(false) == run(true), "decoded samples differed");
+}

@@ -12,7 +12,7 @@ The [sample project](../examples/production.noema.json) renders 18 seconds at 30
 
 ## Define a project
 
-Use a stable ID for each chapter. A chapter can supply a lesson through `source` or `path`, with a corresponding `plan` or `plan_path`. Alternatively, pair a native [component](../skills/noema-pedagogy/references/components.md) with numerical checks. The CLI resolves paths relative to the manifest. MCP resolves them relative to the authorized root.
+Use a stable ID for each chapter. A [sketch](v0.2.1.md) generates a lesson and its math checks from a function or pair of expressions. See the [three-chapter example](../examples/sketches.noema.json). A chapter can supply a lesson through `source` or `path`, with a corresponding `plan` or `plan_path`. Alternatively, pair a native [component](../skills/noema-pedagogy/references/components.md) with numerical checks. The CLI resolves paths relative to the manifest. MCP resolves them relative to the authorized root.
 
 Set `video` to false for validation only. Enable `require_evidence` to reject chapters without checks. A project supports 1 to 128 chapters, 1 to 4 workers, even widths from 320 to 1920 pixels and 1 to 60 fps. The standalone MCP export limit is 7,200 frames. Use project jobs for longer lessons.
 

@@ -33,9 +33,10 @@ def decoded(movie):
     ).strip()
 
 
-def project_runs(binaries, rounds):
+def project_runs(binaries, rounds, cold_only=False):
     manifest = ROOT / "examples/production.noema.json"
-    times = {case: [[], []] for case in ("cold", "repeat", "edit")}
+    cases = ("cold",) if cold_only else ("cold", "repeat", "edit")
+    times = {case: [[], []] for case in cases}
     digests = {}
     for r in range(rounds):
         for i in (r % 2, 1 - r % 2):
@@ -68,7 +69,9 @@ def project_runs(binaries, rounds):
                     digest = decoded(state["video"])
                     if digests.setdefault(case, digest) != digest:
                         raise ValueError(f"Decoded frames differ in {case}")
-    if digests["cold"] != digests["repeat"] or digests["edit"] == digests["cold"]:
+    if not cold_only and (
+        digests["cold"] != digests["repeat"] or digests["edit"] == digests["cold"]
+    ):
         raise ValueError("Unexpected change or stale title")
     for case, pair in times.items():
         before, after = map(median, pair)
@@ -99,12 +102,17 @@ def main():
         action="store_true",
         help="Compare cold, repeated and one-chapter edits on the production project",
     )
+    parser.add_argument(
+        "--cold-project",
+        action="store_true",
+        help="Render the four-chapter project only in fresh directories",
+    )
     args = parser.parse_args()
     if args.rounds < 1:
         parser.error("rounds must be positive")
     binaries = [args.baseline.resolve(), args.candidate.resolve()]
-    if args.project:
-        return project_runs(binaries, args.rounds)
+    if args.project or args.cold_project:
+        return project_runs(binaries, args.rounds, args.cold_project)
     scenes = args.scene or [
         SAMPLES / f"{name}.noema" for name in ("secant-sweep", "eigenvector-intuition")
     ]

@@ -52,6 +52,7 @@ enum Data {
     Chain {
         outline: Vec<C>,
         coeff: Vec<(i64, C)>,
+        traces: BTreeMap<usize, Vec<C>>,
         counts: Vec<usize>,
         zoom: f64,
         full: bool,
@@ -163,6 +164,14 @@ fn field_size(n: usize) -> R<()> {
     }
     Ok(())
 }
+fn trace(coeff: &[(i64, C)], samples: usize) -> R<Vec<C>> {
+    let mut points = vec![C { re: 0., im: 0. }; samples];
+    for &(i, a) in coeff {
+        points[i.rem_euclid(samples as i64) as usize] = a.scale(samples as f64);
+    }
+    fft(&mut points, true)?;
+    Ok(points)
+}
 fn orbit(terms: Vec<[f64; 3]>, unit: bool) -> Data {
     let samples =
         (terms.iter().map(|t| t[1].abs()).fold(0., f64::max) * 20.).clamp(600., 40960.) as usize;
@@ -220,9 +229,21 @@ impl Native {
                 }
                 let outline = path(svg, n)?;
                 let coeff = harmonics(outline.clone())?;
+                // Only the prefix and camera change within a Fourier stage.
+                // Cache up to 8 MiB of exact inverse transforms per chapter.
+                let mut traces = BTreeMap::new();
+                for &count in counts {
+                    if traces.len() >= (8 * 1024 * 1024) / (n * size_of::<C>()) {
+                        break;
+                    }
+                    if let std::collections::btree_map::Entry::Vacant(entry) = traces.entry(count) {
+                        entry.insert(trace(&coeff[..=count], n)?);
+                    }
+                }
                 Data::Chain {
                     outline,
                     coeff,
+                    traces,
                     counts: counts.clone(),
                     zoom,
                     full: full.unwrap_or(false),
@@ -314,21 +335,31 @@ impl Native {
             }
             assets.insert(k.to_string(), a);
         }
-        // Fixed cells avoid layout jitter when a sign or digit changes.
-        for ch in "0123456789+-.e".chars() {
-            let key = ch.to_string();
-            assets.insert(key.clone(), noema_math_layout::layout_text(&key, 25.)?);
-        }
-        for (k, text) in [
-            ("components", "Circles"),
-            ("re", "Real"),
-            ("im", "Imag"),
-            ("max", "Peak"),
-            ("rms", "RMS error"),
-            ("radius", "Radius"),
-        ] {
-            assets.insert(k.to_string(), noema_math_layout::layout_text(text, 25.)?);
-        }
+        // Share the fixed digit cells and metric labels across all chapters.
+        static CELLS: std::sync::OnceLock<R<BTreeMap<String, Asset>>> = std::sync::OnceLock::new();
+        let cells = CELLS
+            .get_or_init(|| {
+                let mut assets = BTreeMap::new();
+                // Fixed cells avoid layout jitter when a sign or digit changes.
+                for ch in "0123456789+-.e".chars() {
+                    let key = ch.to_string();
+                    assets.insert(key.clone(), noema_math_layout::layout_text(&key, 25.)?);
+                }
+                for (k, text) in [
+                    ("components", "Circles"),
+                    ("re", "Real"),
+                    ("im", "Imag"),
+                    ("max", "Peak"),
+                    ("rms", "RMS error"),
+                    ("radius", "Radius"),
+                ] {
+                    assets.insert(k.to_string(), noema_math_layout::layout_text(text, 25.)?);
+                }
+                Ok(assets)
+            })
+            .as_ref()
+            .map_err(Clone::clone)?;
+        assets.extend(cells.clone());
         let cpu = CpuRenderer::from_assets(&assets);
         Ok(Self {
             data,
@@ -409,6 +440,7 @@ impl Native {
             Data::Chain {
                 outline,
                 coeff,
+                traces,
                 counts,
                 zoom,
                 full,
@@ -447,12 +479,13 @@ impl Native {
                         line(&mut f, pos(a[0]), pos(a[1]), GOLD, 1.7)
                     }
                 }
-                let mut tr = vec![C { re: 0., im: 0. }; outline.len()];
-                for &(i, a) in &coeff[..=n] {
-                    let m = tr.len();
-                    tr[i.rem_euclid(m as i64) as usize] = a.scale(m as f64)
-                }
-                fft(&mut tr, true)?;
+                let uncached;
+                let tr = if let Some(points) = traces.get(&n) {
+                    points
+                } else {
+                    uncached = trace(&coeff[..=n], outline.len())?;
+                    &uncached
+                };
                 let end = (t * tr.len() as f64) as usize;
                 let mut points: Vec<_> = tr.iter().take(end + 1).copied().map(pos).collect();
                 points.push(pos(z[n]));
@@ -519,8 +552,8 @@ impl Native {
                 let scale = modes.iter().map(|v| v[2].abs()).sum::<f64>().max(1.);
                 let (sn, cs) = libm::sincos(0.42 + q * 1.6);
                 let mut vertices = Vec::with_capacity(n * n);
-                let mut colors = vec![];
-                let mut faces = vec![];
+                let mut colors = Vec::with_capacity(n * n);
+                let mut faces = Vec::with_capacity(2 * (n - 1) * (n - 1));
                 for (i, z) in heights.iter().enumerate() {
                     let x = (i % n) as f64 / (n - 1) as f64 - 0.5;
                     let y = (i / n) as f64 / (n - 1) as f64 - 0.5;

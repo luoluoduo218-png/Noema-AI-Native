@@ -54,13 +54,15 @@ pub(super) fn proof(
     )?;
     Ok(selected)
 }
-pub(super) fn deliver(dir: &Path, p: &Project, info: &Json, expected: u64) -> Result<Json> {
+pub(super) fn write_index(
+    dir: &Path,
+    p: &Project,
+    frames: impl IntoIterator<Item = u64>,
+) -> Result<PathBuf> {
     let mut list = String::new();
     let mut markers = String::from(";FFMETADATA1\n");
     let mut offset = 0;
-    let mut keys = BTreeMap::new();
-    for (i, v) in info["chapters"].as_array().unwrap().iter().enumerate() {
-        let n = v["frames"].as_u64().unwrap();
+    for (i, n) in frames.into_iter().enumerate() {
         list.push_str(&format!(
             "file 'part-{i}.mp4'\nduration {:.12}\n",
             n as f64 / p.fps as f64
@@ -73,43 +75,66 @@ pub(super) fn deliver(dir: &Path, p: &Project, info: &Json, expected: u64) -> Re
             p.fps,
             offset + n
         ));
-        for (j, t) in v["proof_times"].as_array().unwrap().iter().enumerate() {
-            keys.insert(offset + t.as_u64().unwrap(), (i, j));
-        }
         offset += n;
     }
     save(&dir.join("concat.txt"), list.as_bytes())?;
-    save(&dir.join("chapters.txt"), markers.as_bytes())?;
+    let path = dir.join("chapters.txt");
+    save(&path, markers.as_bytes())?;
+    Ok(path)
+}
+
+pub(super) fn deliver(dir: &Path, p: &Project, info: &Json, expected: u64) -> Result<Json> {
+    let chapters = info["chapters"].as_array().unwrap();
+    let mut keys = BTreeMap::new();
+    let mut offset = 0;
+    for (i, v) in chapters.iter().enumerate() {
+        for (j, t) in v["proof_times"].as_array().unwrap().iter().enumerate() {
+            keys.insert(offset + t.as_u64().unwrap(), (i, j));
+        }
+        offset += v["frames"].as_u64().unwrap();
+    }
     let temp = tempfile::Builder::new()
         .suffix(".mp4")
         .tempfile_in(dir)
         .map_err(err)?;
     let path = temp.path().canonicalize().map_err(err)?;
-    let o = ffmpeg(dir)
-        .args([
-            "-y",
-            "-f",
-            "concat",
-            "-safe",
-            "1",
-            "-i",
-            "concat.txt",
-            "-i",
-            "chapters.txt",
-            "-map",
-            "0:v",
-            "-map_chapters",
-            "1",
-            "-c",
-            "copy",
-            "-movflags",
-            "+faststart",
-        ])
-        .arg(&path)
-        .output()
-        .map_err(err)?;
-    if !o.status.success() {
-        return Err(fail(String::from_utf8_lossy(&o.stderr).to_string()));
+    // A freshly encoded single chapter already carries the right markers.
+    // Restored clips may belong to a differently named project, so remux them.
+    if chapters.len() == 1 && chapters[0]["reused"] == false && chapters[0]["reused_video"] != true
+    {
+        fs::copy(dir.join("part-0.mp4"), &path).map_err(err)?;
+    } else {
+        write_index(
+            dir,
+            p,
+            chapters.iter().map(|v| v["frames"].as_u64().unwrap()),
+        )?;
+        let o = ffmpeg(dir)
+            .args([
+                "-y",
+                "-f",
+                "concat",
+                "-safe",
+                "1",
+                "-i",
+                "concat.txt",
+                "-i",
+                "chapters.txt",
+                "-map",
+                "0:v",
+                "-map_chapters",
+                "1",
+                "-c",
+                "copy",
+                "-movflags",
+                "+faststart",
+            ])
+            .arg(&path)
+            .output()
+            .map_err(err)?;
+        if !o.status.success() {
+            return Err(fail(String::from_utf8_lossy(&o.stderr).to_string()));
+        }
     }
     // Decode every frame. Keep only one sample per chapter and a bounded motion summary.
     let mut child = ffmpeg(dir)
