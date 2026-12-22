@@ -10,9 +10,12 @@ Download the HTML file and open it locally. Drag the timeline to **5.7 seconds**
 
 ## Download Noema
 
-**[Download v0.1.0 for macOS · Apple silicon](https://github.com/luoluoduo218-png/Noema-AI-Native/releases/download/v0.1.0/Noema-0.1.0-macOS-arm64.zip)** · [Release notes and checksum](https://github.com/luoluoduo218-png/Noema-AI-Native/releases/tag/v0.1.0)
+| Platform | Download v0.1.0 | Double-click after unzipping |
+|---|---|---|
+| Windows x64 · Intel or AMD | [Windows preview](https://github.com/luoluoduo218-png/Noema-AI-Native/releases/download/v0.1.0/Noema-0.1.0-Windows-x64.zip) | `Preview.cmd` |
+| macOS · Apple silicon | [macOS build](https://github.com/luoluoduo218-png/Noema-AI-Native/releases/download/v0.1.0/Noema-0.1.0-macOS-arm64.zip) | `Preview.command` |
 
-Unzip the package and double-click **Preview.command** to render your first scene. No Rust installation is needed. MP4 export requires FFmpeg with libx264. This build is not notarized by Apple.
+No Rust installation is needed. MP4 export requires FFmpeg with libx264. The Windows preview is unsigned and has not been tested on Windows. The macOS build is not notarized. See [release notes and checksums](https://github.com/luoluoduo218-png/Noema-AI-Native/releases/tag/v0.1.0).
 
 ## Build from source
 
