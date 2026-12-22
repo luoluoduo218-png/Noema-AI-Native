@@ -2124,7 +2124,7 @@ dependencies = [
 
 [[package]]
 name = "noema-bench"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "noema-checker",
  "noema-dsl",
@@ -2135,7 +2135,7 @@ dependencies = [
 
 [[package]]
 name = "noema-checker"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "libm",
  "noema-ir",
@@ -2148,7 +2148,7 @@ dependencies = [
 
 [[package]]
 name = "noema-cli"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "base64 0.22.1",
  "blake3",
@@ -2173,7 +2173,7 @@ dependencies = [
 
 [[package]]
 name = "noema-dsl"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "libm",
  "noema-ir",
@@ -2183,7 +2183,7 @@ dependencies = [
 
 [[package]]
 name = "noema-ir"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "bincode",
  "blake3",
@@ -2196,7 +2196,7 @@ dependencies = [
 
 [[package]]
 name = "noema-math"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "libm",
  "serde",
@@ -2205,7 +2205,7 @@ dependencies = [
 
 [[package]]
 name = "noema-math-layout"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "kurbo",
  "libm",
@@ -2219,7 +2219,7 @@ dependencies = [
 
 [[package]]
 name = "noema-render"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "kurbo",
  "noema-ir",
@@ -2235,7 +2235,7 @@ dependencies = [
 
 [[package]]
 name = "noema-solver"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "blake3",
  "libm",

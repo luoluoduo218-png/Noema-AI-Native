@@ -28,22 +28,28 @@ pub trait RendererBackend: Send + Sync {
         rgba: &mut [u8],
     ) -> Result<(), String>;
 }
+// Convert immutable glyph outlines once per scene, before sharing across workers.
+type RasterPaths = PathCache<tiny_skia::Path>;
+fn raster_paths(asset: &noema_ir::Asset) -> Vec<tiny_skia::Path> {
+    geometry::asset_paths(asset)
+        .iter()
+        .filter_map(skpath)
+        .collect()
+}
 pub struct CpuRenderer {
-    assets: PathCache,
+    assets: RasterPaths,
 }
 impl CpuRenderer {
     pub fn from_assets(assets: &std::collections::BTreeMap<String, noema_ir::Asset>) -> Self {
         Self {
             assets: assets
                 .iter()
-                .map(|(k, v)| (k.clone(), geometry::asset_paths(v)))
+                .map(|(k, v)| (k.clone(), raster_paths(v)))
                 .collect(),
         }
     }
     pub fn new(ir: &ResolvedScene) -> Self {
-        Self {
-            assets: geometry::assets(ir),
-        }
+        Self::from_assets(&ir.assets)
     }
 }
 pub(crate) fn bytes(w: u32, h: u32) -> Result<usize, String> {
@@ -71,7 +77,7 @@ fn skcolor([r, g, b, a]: [u8; 4]) -> Color {
     Color::from_rgba8(r, g, b, a)
 }
 fn raster(
-    cache: &PathCache,
+    cache: &RasterPaths,
     d: &Draw,
     buf: &mut PixmapMut<'_>,
     transform: Affine,
@@ -81,32 +87,36 @@ fn raster(
     let mut paint = Paint::default();
     paint.set_color(skcolor(color));
     paint.anti_alias = true;
-    geometry::paths(cache, d, |path, local, width| {
-        let Some(path) = skpath(path) else { return };
-        let [sx, ky, kx, sy, tx, ty] = (transform * local).as_coeffs().map(|v| v as f32);
-        let tr = Transform::from_row(sx, ky, kx, sy, tx, ty);
-        if let Some(c) = halo {
-            let mut under = Paint::default();
-            under.set_color(skcolor(c));
-            let pen = Stroke {
-                width: (geometry::HALO_WIDTH_VU / local.as_coeffs()[0].abs().max(1e-9)) as f32,
-                line_join: LineJoin::Round,
-                ..Default::default()
-            };
-            buf.stroke_path(&path, &under, &pen, tr, None);
-        }
-        if let Some(w) = width {
-            let stroke = Stroke {
-                width: w as f32,
-                line_cap: LineCap::Round,
-                line_join: LineJoin::Round,
-                ..Default::default()
-            };
-            buf.stroke_path(&path, &paint, &stroke, tr, None)
-        } else {
-            buf.fill_path(&path, &paint, FillRule::Winding, tr, None)
-        }
-    })
+    geometry::paths(
+        cache,
+        d,
+        |p| skpath(&p),
+        |path, local, width| {
+            let [sx, ky, kx, sy, tx, ty] = (transform * local).as_coeffs().map(|v| v as f32);
+            let tr = Transform::from_row(sx, ky, kx, sy, tx, ty);
+            if let Some(c) = halo {
+                let mut under = Paint::default();
+                under.set_color(skcolor(c));
+                let pen = Stroke {
+                    width: (geometry::HALO_WIDTH_VU / local.as_coeffs()[0].abs().max(1e-9)) as f32,
+                    line_join: LineJoin::Round,
+                    ..Default::default()
+                };
+                buf.stroke_path(path, &under, &pen, tr, None);
+            }
+            if let Some(w) = width {
+                let stroke = Stroke {
+                    width: w as f32,
+                    line_cap: LineCap::Round,
+                    line_join: LineJoin::Round,
+                    ..Default::default()
+                };
+                buf.stroke_path(path, &paint, &stroke, tr, None)
+            } else {
+                buf.fill_path(path, &paint, FillRule::Winding, tr, None)
+            }
+        },
+    )
 }
 impl RendererBackend for CpuRenderer {
     fn render_frame(
@@ -168,13 +178,13 @@ pub fn draw_mask(
     let mut data = vec![0; bytes(w, h)?];
     let mut buf = PixmapMut::from_bytes(&mut data, w, h).ok_or("unsupported mask dimensions")?;
     let tr = Affine::scale(pixels_per_vu) * Affine::translate((-clip[0], -clip[1]));
-    let mut assets = PathCache::new();
+    let mut assets = RasterPaths::new();
     if let noema_ir::Shape::Asset { key, .. } = &draw.shape {
         let asset = ir
             .assets
             .get(key)
             .ok_or_else(|| format!("missing asset {key}"))?;
-        assets.insert(key.clone(), geometry::asset_paths(asset));
+        assets.insert(key.clone(), raster_paths(asset));
     }
     if draw.shape.is_depth_tested() {
         raster3d::paint(

@@ -454,3 +454,196 @@ fn production_files_are_bounded_and_reproducible() {
     assert_eq!(r["isError"], true);
     assert!(r["structuredContent"]["job_id"].is_null());
 }
+
+#[test]
+fn compact_examples_run_with_bundled_checks_and_support_local_edits() {
+    let out = tempfile::tempdir().unwrap();
+    let mut c = Client::new(&["--compact", "--output-dir", out.path().to_str().unwrap()]);
+    let mut names: Vec<_> = c.request("tools/list", json!({}))["tools"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|v| v["name"].as_str().unwrap().to_owned())
+        .collect();
+    names.sort();
+    assert_eq!(names, ["edit", "inspect", "make"]);
+    for name in ["eigenvector", "stretch", "two-trials", "secant"] {
+        let result = c.call("make", json!({"example":name}));
+        let s = &result["structuredContent"];
+        assert_eq!(s["status"], "done", "{name}: {s}");
+        assert_eq!(s["unverified"], 0);
+        assert_eq!(result["content"].as_array().unwrap().len(), 1);
+        assert!(s.get("chapters").is_none() && s.get("video").is_none());
+        if name != "secant" {
+            continue;
+        }
+        let edit = c.call(
+            "edit",
+            json!({"job_id":s["job_id"],"find":"From secant to tangent","replace":"Zooming in"}),
+        );
+        let changed = &edit["structuredContent"];
+        assert_eq!(changed["status"], "done", "{changed}");
+        assert_ne!(changed["job_id"], s["job_id"]);
+        assert_eq!(changed["unverified"], 0);
+        let preview = c.call("inspect", json!({"job_id":changed["job_id"],"image":true}));
+        assert_eq!(preview["content"][1]["type"], "image");
+        let original = c.call("make", json!({"job_id":s["job_id"]}));
+        assert_eq!(original["structuredContent"]["reused"], 1);
+    }
+    assert_eq!(
+        c.call("make", json!({"example":"stretch","source":"invalid"}))["isError"],
+        true
+    );
+}
+
+#[test]
+fn compact_native_edits_reuse_siblings_and_preserve_assertions() {
+    let out = tempfile::tempdir().unwrap();
+    let mut c = Client::new(&["--compact", "--output-dir", out.path().to_str().unwrap()]);
+    let result = c.call("make",json!({"project":{"chapters":[
+        {"id":"orbit","component":{"kind":"rotation"},"checks":[{"metric":"re","at":0,"value":1,"tolerance":1e-8}]},
+        {"id":"other","component":{"kind":"rotation"}}
+    ]}}));
+    let id = &result["structuredContent"]["job_id"];
+    let edit = c.call(
+        "edit",
+        json!({"job_id":id,"chapter":"orbit","set":{"turns":2,"title":"Second turn"}}),
+    );
+    assert_eq!(edit["structuredContent"]["reused"], 1, "{edit}");
+    assert_eq!(edit["structuredContent"]["unverified"], 1);
+    let bad = c.call(
+        "edit",
+        json!({"job_id":id,"chapter":"orbit","set":{"phase":1.5}}),
+    );
+    assert_eq!(bad["structuredContent"]["status"], "failed", "{bad}");
+    assert_eq!(bad["structuredContent"]["failed_chapter"], "orbit");
+    for fields in [
+        json!({"checks":[]}),
+        json!({"kind":"signal"}),
+        json!({"unknown":true}),
+    ] {
+        assert_eq!(
+            c.call("edit", json!({"job_id":id,"chapter":"orbit","set":fields}))["isError"],
+            true
+        );
+    }
+}
+
+#[test]
+fn compact_repairs_only_available_caption_slack() {
+    let out = tempfile::tempdir().unwrap();
+    let mut c = Client::new(&["--compact", "--output-dir", out.path().to_str().unwrap()]);
+    let source = r#"dsl_version = "0.2"
+scene "Caption budget" {
+  world { vec v = [1, 1] }
+  beat first (template: full_canvas_stage) {
+    slot.canvas: [v]
+    caption: "123456789012345678901234"
+    seq {
+      cue one (duration: range(0.2s, 1s, pref: 0.4s)) {}
+      cue two (duration: range(0.2s, 1s, pref: 0.4s)) {}
+    }
+  }
+}"#;
+    let strict = c.call("make", json!({"source":source,"auto_repair":false}));
+    let error = &strict["structuredContent"]["error"];
+    assert_eq!(error["code"], "E_TIME_INFEASIBLE", "{strict}");
+    assert_eq!(error["metrics"]["required_seconds"], 1.5);
+    let ok = c.call("make", json!({"source":source}));
+    assert_eq!(ok["structuredContent"]["repaired"], 1, "{ok}");
+    let details = c.call(
+        "inspect",
+        json!({"job_id":ok["structuredContent"]["job_id"],"full":true}),
+    );
+    let chapter = &details["structuredContent"]["chapters"][0];
+    assert_eq!(chapter["duration"], 1.5, "{details}");
+    assert_eq!(
+        chapter["verification"]["repair"]["timing"][0]["beat"],
+        "first"
+    );
+    let impossible = c.call(
+        "make",
+        json!({"source":source.replace("1s, pref","0.6s, pref")}),
+    );
+    let failure = &impossible["structuredContent"];
+    assert_eq!(failure["status"], "failed", "{impossible}");
+    assert_eq!(failure["error"]["metrics"]["maximum_seconds"], 1.2);
+    let bound = source.replace("0.4s)) {}", "0.4s), narration_span: opt(\"audio\")) {}");
+    let anchored = c.call("make", json!({"source":bound}));
+    assert_eq!(
+        anchored["structuredContent"]["error"]["code"], "E_TIME_INFEASIBLE",
+        "{anchored}"
+    );
+}
+
+#[test]
+fn compact_independent_renders_verify_cached_clips_and_check_new_goals() {
+    if Command::new("ffmpeg").arg("-version").output().is_err() {
+        return;
+    }
+    let out = tempfile::tempdir().unwrap();
+    let mut c = Client::new(&["--compact", "--output-dir", out.path().to_str().unwrap()]);
+    let mut request = json!({"video":true,"width":320,"fps":10,"project":{"chapters":[
+        {"id":"a","seconds":1,"component":{"kind":"rotation"},"checks":[{"metric":"re","at":0,"value":1,"tolerance":1e-8}]}
+    ]}});
+    let first = c.call("make", request.clone());
+    assert_eq!(first["structuredContent"]["status"], "done", "{first}");
+    let clip = |r: &Value| {
+        out.path()
+            .join(r["structuredContent"]["job_id"].as_str().unwrap())
+            .join("part-0.mp4")
+    };
+    let bytes = fs::read(clip(&first)).unwrap();
+    let second = c.call("make", request.clone());
+    assert_eq!(second["structuredContent"]["reused_video"], 1, "{second}");
+    assert_eq!(bytes, fs::read(clip(&second)).unwrap());
+    for result in [&first, &second] {
+        fs::write(clip(result), b"corrupt").unwrap();
+    }
+    let repaired = c.call("make", request.clone());
+    assert_eq!(
+        repaired["structuredContent"]["status"], "done",
+        "{repaired}"
+    );
+    assert!(repaired["structuredContent"]["reused_video"].is_null());
+    assert_eq!(fs::read(clip(&repaired)).unwrap(), bytes);
+    request["project"]["chapters"][0]["checks"][0]["value"] = json!(0);
+    let rejected = c.call("make", request.clone());
+    assert_eq!(
+        rejected["structuredContent"]["status"], "failed",
+        "{rejected}"
+    );
+    assert!(!clip(&rejected).exists());
+    request["project"]["chapters"][0]["checks"][0]["value"] = json!(1);
+    request["width"] = json!(640);
+    request["background"] = json!(true);
+    let resized = c.call("make", request);
+    let status = c.call(
+        "inspect",
+        json!({"job_id":resized["structuredContent"]["job_id"],"wait_seconds":30,"full":true}),
+    );
+    let state = &status["structuredContent"];
+    assert_eq!(state["status"], "done", "{status}");
+    assert!(state["reused_video"].is_null());
+    assert_eq!(state["decoded"]["frames"], 10);
+}
+
+#[test]
+fn compact_repairs_only_an_unambiguous_markdown_wrapper() {
+    let out = tempfile::tempdir().unwrap();
+    let mut c = Client::new(&["--compact", "--output-dir", out.path().to_str().unwrap()]);
+    let src = include_str!("../../../skills/noema-pedagogy/examples/secant-sweep.noema");
+    let fence = format!("```noema\r\n{src}\r\n```");
+    let ok = c.call("make", json!({"source":fence}));
+    assert_eq!(ok["structuredContent"]["repaired"], 1, "{ok}");
+    for args in [
+        json!({"source":fence,"auto_repair":false}),
+        json!({"source":format!("Preface\n{fence}")}),
+        json!({"source":format!("{fence}\n{fence}")}),
+        json!({"source":fence.replace("3.125","999")}),
+    ] {
+        let failed = c.call("make", args);
+        assert_eq!(failed["structuredContent"]["status"], "failed", "{failed}");
+        assert!(failed["structuredContent"]["video"].is_null());
+    }
+}

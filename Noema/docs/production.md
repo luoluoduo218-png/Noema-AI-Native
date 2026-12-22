@@ -16,6 +16,12 @@ Use a stable ID for each chapter. A chapter can supply a lesson through `source`
 
 Set `video` to false for validation only. Enable `require_evidence` to reject chapters without checks. A project supports 1 to 128 chapters, 1 to 4 workers, even widths from 320 to 1920 pixels and 1 to 60 fps. The standalone MCP export limit is 7,200 frames. Use project jobs for longer lessons.
 
+## Reuse video across builds
+
+Keep the same output directory when running `produce` again. Noema can reuse matching clips from recent completed jobs, including when chapters move. It rechecks the current project and verifies the assembled video. Use a new output directory to measure a cold build.
+
+For the three-tool server, see the [compact workflow](v0.2.md). The table below uses the full server.
+
 ## Use MCP for revisions
 
 Start with the [MCP setup](../README.md#connect-an-ai-agent). Keep the returned job ID for later calls.

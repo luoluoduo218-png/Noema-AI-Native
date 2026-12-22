@@ -21,6 +21,9 @@ const MAX_SOURCE: usize = 1024 * 1024;
 
 #[derive(clap::Args)]
 pub struct Options {
+    /// Expose only make, edit and inspect. Jobs need an explicit output directory.
+    #[arg(long, requires = "output_dir")]
+    compact: bool,
     /// Allow .noema files beneath this directory. Omit for inline DSL only.
     #[arg(long)]
     root: Option<PathBuf>,
@@ -61,6 +64,17 @@ pub fn run(opts: Options) -> EngineResult<()> {
         .build()
         .map_err(io_error)?
         .block_on(async {
+            if opts.compact {
+                let service = production::Compact(server)
+                    .serve(rmcp::transport::stdio())
+                    .await
+                    .map_err(|e| fail(e.to_string()))?;
+                return service
+                    .waiting()
+                    .await
+                    .map(|_| ())
+                    .map_err(|e| fail(e.to_string()));
+            }
             let service = server
                 .serve(rmcp::transport::stdio())
                 .await

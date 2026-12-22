@@ -104,7 +104,7 @@ impl GpuRenderer {
             }
             let color = vcolor(geometry::color(draw));
             let halo = geometry::halo(draw, &frame.draws[..i], frame.background);
-            geometry::paths(&self.assets, draw, |p, local, width| {
+            geometry::paths(&self.assets, draw, Some, |p, local, width| {
                 if let Some(c) = halo {
                     let pen =
                         Stroke::new(geometry::HALO_WIDTH_VU / local.as_coeffs()[0].abs().max(1e-9))

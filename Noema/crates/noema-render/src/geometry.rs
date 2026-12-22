@@ -1,9 +1,9 @@
 use kurbo::{Affine, BezPath, Point, Rect, RoundedRect, Shape as _};
 pub use noema_ir::raster3d::effective_color as color;
-use noema_ir::{Draw, PathOp, ResolvedScene, Shape};
+use noema_ir::{Draw, PathOp, Shape};
 use std::collections::BTreeMap;
 
-pub type PathCache = BTreeMap<String, Vec<BezPath>>;
+pub type PathCache<P = BezPath> = BTreeMap<String, Vec<P>>;
 fn pt(p: [f64; 2]) -> Point {
     Point::new(p[0], p[1])
 }
@@ -26,7 +26,8 @@ pub fn asset_paths(asset: &noema_ir::Asset) -> Vec<BezPath> {
         })
         .collect()
 }
-pub fn assets(ir: &ResolvedScene) -> PathCache {
+#[cfg(feature = "gpu")]
+pub fn assets(ir: &noema_ir::ResolvedScene) -> PathCache {
     ir.assets
         .iter()
         .map(|(key, asset)| (key.clone(), asset_paths(asset)))
@@ -38,10 +39,11 @@ pub fn view(v: [f64; 2], w: u32, h: u32) -> Result<Affine, String> {
         .ok_or_else(|| "invalid logical viewport".into())
 }
 /// Yields fill paths (width None) and stroked centerlines in paint order.
-pub fn paths(
-    cache: &PathCache,
+pub fn paths<P>(
+    cache: &PathCache<P>,
     d: &Draw,
-    mut emit: impl FnMut(&BezPath, Affine, Option<f64>),
+    convert: impl FnOnce(BezPath) -> Option<P>,
+    mut emit: impl FnMut(&P, Affine, Option<f64>),
 ) -> Result<(), String> {
     let mut p = BezPath::new();
     let width = match &d.shape {
@@ -97,7 +99,9 @@ pub fn paths(
             return Ok(());
         }
     };
-    emit(&p, Affine::IDENTITY, width);
+    if let Some(path) = convert(p) {
+        emit(&path, Affine::IDENTITY, width);
+    }
     Ok(())
 }
 

@@ -1,5 +1,7 @@
 use super::*;
+mod compact;
 use crate::project::{self, Project};
+pub(super) use compact::Compact;
 use serde_json::Value as Json;
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
@@ -30,6 +32,8 @@ pub(super) struct Build {
 enum Detail {
     #[default]
     Minimal,
+    #[serde(skip)]
+    Compact,
     Diagnostic,
     Review,
     Full,
@@ -42,6 +46,8 @@ pub(super) struct Patch {
     chapter: String,
     /// Supply a new chapter object with the same id, or a unique find/replace in its DSL.
     replacement: Option<Json>,
+    /// Change native fields without resending a chapter. Keep its checks and type.
+    set: Option<Json>,
     find: Option<String>,
     replace: Option<String>,
     video: Option<bool>,
@@ -193,6 +199,7 @@ fn brief(s: &Json, level: Detail) -> Json {
         "frames",
         "unverified",
         "reused",
+        "reused_video",
         "video",
         "error",
     ] {
@@ -212,7 +219,13 @@ fn brief(s: &Json, level: Detail) -> Json {
     }
     if v["error"].to_string().len() > 1800 {
         let e = &v["error"];
-        v["error"] = json!({"message":e["message"],"code":e["code"],"line":e["line"],"details":"status detail=full"});
+        let hint = if level == Detail::Compact {
+            "inspect full=true"
+        } else {
+            "status detail=full"
+        };
+        v["error"] =
+            json!({"message":e["message"],"code":e["code"],"line":e["line"],"details":hint});
     }
     if let Some(arr) = s["chapters"].as_array() {
         let repairs = arr
@@ -225,6 +238,19 @@ fn brief(s: &Json, level: Detail) -> Json {
     }
     if let Some(warnings) = s["warnings"].as_array().filter(|a| !a.is_empty()) {
         v["warnings"] = json!(warnings)
+    }
+    if level == Detail::Compact {
+        if v["status"] == "done" {
+            let fields = v.as_object_mut().unwrap();
+            fields.remove("completed");
+            if s["total"] == 1 {
+                fields.remove("total");
+            }
+            if s["reused"] == 0 {
+                fields.remove("reused");
+            }
+        }
+        return v;
     }
     if level != Detail::Minimal {
         for field in ["directory", "elapsed_ms", "decoded", "fps", "active"] {
@@ -400,9 +426,24 @@ pub(super) fn patch(local: &Local, b: Patch) -> EngineResult<Reply> {
         .as_array_mut()
         .and_then(|v| v.iter_mut().find(|c| c["id"] == b.chapter))
         .ok_or_else(|| invalid("unknown chapter"))?;
-    match (b.replacement, b.find, b.replace) {
-        (Some(new), None, None) if new["id"] == b.chapter => *item = new,
-        (None, Some(find), Some(replace)) => {
+    match (b.replacement, b.find, b.replace, b.set) {
+        (None, None, None, Some(Json::Object(fields))) if !fields.is_empty() => {
+            if !item["component"].is_object() {
+                return Err(invalid(
+                    "set requires a native component; use find and replace for DSL",
+                ));
+            }
+            for (key, value) in fields {
+                match key.as_str() {
+                    "title" | "caption" | "label" | "seconds" => item[key] = value,
+                    "kind" => return Err(invalid("set cannot change component type")),
+                    _ if item["component"].get(&key).is_some() => item["component"][key] = value,
+                    _ => return Err(invalid("unknown component field")),
+                }
+            }
+        }
+        (Some(new), None, None, None) if new["id"] == b.chapter => *item = new,
+        (None, Some(find), Some(replace), None) => {
             let source = item["source"]
                 .as_str()
                 .ok_or_else(|| invalid("replace the entire component chapter"))?;
@@ -416,7 +457,7 @@ pub(super) fn patch(local: &Local, b: Patch) -> EngineResult<Reply> {
         }
         _ => {
             return Err(invalid(
-                "supply replacement with the same id or unique find and replace",
+                "supply set, replacement with the same id, or unique find and replace",
             ))
         }
     }

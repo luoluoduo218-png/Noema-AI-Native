@@ -41,6 +41,10 @@ To change the lesson, edit the source and recompile the JSON, or pass the .noema
 
 ## Connect an AI agent
 
+For v0.2, add `--compact` immediately after `mcp` in the configuration below to expose only `make`, `edit` and `inspect`. Create the output directory first. Try `make` with `{"example":"secant"}` to run a checked lesson, or add `"video":true` to render it. See [compact setup, repair limits and benchmarks](docs/v0.2.md).
+
+### Full interface
+
 Build the release executable above, then run `mkdir -p build/mcp`. For an MCP client with stdio support, use the following configuration. Replace each example path with the absolute path on your machine.
 
 ~~~json

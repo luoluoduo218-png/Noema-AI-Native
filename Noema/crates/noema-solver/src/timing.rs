@@ -27,6 +27,19 @@ fn conflict(
         .push("Relax the listed upper bound or split the reading material across cues.".into());
     d
 }
+pub(super) fn reading_gap(error: &mut Diagnostic, required: f64, available: f64) {
+    error
+        .metrics
+        .insert("required_seconds".into(), json!(required));
+    error
+        .metrics
+        .insert("available_seconds".into(), json!(available));
+    error.metrics.insert(
+        "shortfall_seconds".into(),
+        json!((required - available).max(0.)),
+    );
+}
+
 /// Pacing defaults in the absence of user calibration. The computed lower bound
 /// is persisted with each cue, so audio re-solves can be audited independently.
 pub(super) fn reading_floor(caption: &str, symbols: f64) -> f64 {
@@ -78,7 +91,7 @@ fn variables(
                 || cue.min < 0.
                 || low > cue.max
             {
-                return Err(conflict(
+                let mut error = conflict(
                     beat,
                     "The duration interval cannot accommodate the reading floor.",
                     std::slice::from_ref(&cue.id),
@@ -86,7 +99,9 @@ fn variables(
                         format!("{} >= {}", cue.id, low),
                         format!("{} <= {}", cue.id, cue.max),
                     ],
-                ));
+                );
+                reading_gap(&mut error, low, cue.max);
+                return Err(error);
             }
             let anchor = cue.narration_span.as_ref().and_then(|key| {
                 anchors.get(key).map(|a| {

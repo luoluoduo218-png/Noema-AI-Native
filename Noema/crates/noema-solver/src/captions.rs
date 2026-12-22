@@ -41,6 +41,10 @@ pub fn compile(
                         "The opening caption needs a longer uninterrupted display interval.",
                     );
                     e.beat_id = Some(beat.id.clone());
+                    crate::timing::reading_gap(&mut e, budget, until - window.start);
+                    e.metrics.insert("kind".into(), "opening_caption".into());
+                    e.suggestions
+                        .push("Shorten the caption or extend its uninterrupted cue range.".into());
                     return Err(e);
                 }
             }

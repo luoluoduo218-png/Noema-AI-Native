@@ -41,6 +41,9 @@ fn stream_frames(
     draw: impl Fn(usize, &mut [u8]) -> Result<(), String> + Sync,
 ) -> Result<(), String> {
     let frame_bytes = bytes(w, h)?;
+    if chunk_size == 0 {
+        return Err("frame buffer count must be positive".into());
+    }
     let mut slots = Vec::new();
     for _ in 0..chunk_size.min(n) {
         let mut buf = Vec::new();
@@ -49,20 +52,66 @@ fn stream_frames(
         buf.resize(frame_bytes, 0);
         slots.push(buf);
     }
-    for start in (0..n).step_by(chunk_size) {
-        let chunk = &mut slots[..(n - start).min(chunk_size)];
+    let render = |start, chunk: &mut [Vec<u8>]| {
         chunk
             .par_iter_mut()
             .enumerate()
-            .try_for_each(|(offset, out)| draw(start + offset, out))?;
-        for frame in chunk {
+            .try_for_each(|(offset, out)| draw(start + offset, out))
+    };
+    let mut write = |chunk: &[Vec<u8>]| {
+        chunk.iter().try_for_each(|frame| {
             output
                 .write_all(frame)
-                .map_err(|e| format!("encoder input: {e}"))?;
+                .map_err(|e| format!("encoder input: {e}"))
+        })
+    };
+    // Preserve the caller's Rayon pool when invoked from a worker. A worker
+    // must never wait on a producer that needs that same pool to make progress.
+    if n <= chunk_size || chunk_size < 2 || rayon::current_thread_index().is_some() {
+        for start in (0..n).step_by(chunk_size) {
+            let chunk = &mut slots[..(n - start).min(chunk_size)];
+            render(start, chunk)?;
+            write(chunk)?;
         }
+        return Ok(());
     }
-    Ok(())
+
+    // Split the existing frame budget between two reusable batches. Only the
+    // caller touches the writer. Dropping its endpoints unblocks either send
+    // or recv on an encoder failure, including when only one worker is available.
+    std::thread::scope(|scope| {
+        let (recycle, free) = std::sync::mpsc::sync_channel(2);
+        let (ready, filled) = std::sync::mpsc::sync_channel(1);
+        let second = slots.split_off(slots.len().div_ceil(2));
+        recycle.send(slots).unwrap();
+        recycle.send(second).unwrap();
+        let producer = scope.spawn(move || -> Result<(), String> {
+            let mut start = 0;
+            while start < n {
+                let Ok(mut batch) = free.recv() else { break };
+                let count = (n - start).min(batch.len());
+                render(start, &mut batch[..count])?;
+                if ready.send((batch, count)).is_err() {
+                    break;
+                }
+                start += count;
+            }
+            Ok(())
+        });
+        let consume = move || -> Result<(), String> {
+            for (batch, count) in filled {
+                write(&batch[..count])?;
+                // A completed producer no longer needs the buffers.
+                let _ = recycle.send(batch);
+            }
+            Ok(())
+        };
+        let written = consume();
+        let rendered = producer.join().map_err(|_| "frame worker panicked")?;
+        written.and(rendered)
+    })
 }
+
 pub fn video(
     ir: &ResolvedScene,
     w: u32,
@@ -210,4 +259,38 @@ pub fn encode_frames(
     render?;
     temp.persist(output).map_err(|e| e.to_string())?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn streams_in_order_including_partial_batches() {
+        for n in [0, 1, 4, 5, 6, 17, 41] {
+            let mut out = Vec::new();
+            stream_frames(n, 1, 1, &mut out, 5, |i, frame| {
+                frame.fill(i as u8);
+                Ok(())
+            })
+            .unwrap();
+            assert_eq!(out, (0..n).flat_map(|i| [i as u8; 4]).collect::<Vec<_>>());
+        }
+    }
+
+    #[test]
+    fn pipeline_propagates_both_failure_modes() {
+        let failure = stream_frames(80, 1, 1, &mut Vec::new(), 4, |i, _| {
+            if i == 13 {
+                Err("draw failure".into())
+            } else {
+                Ok(())
+            }
+        });
+        assert_eq!(failure.unwrap_err(), "draw failure");
+        let mut sink = [0_u8; 12];
+        let error =
+            stream_frames(80, 1, 1, &mut sink.as_mut_slice(), 4, |_, _| Ok(())).unwrap_err();
+        assert!(error.contains("encoder input"));
+    }
 }

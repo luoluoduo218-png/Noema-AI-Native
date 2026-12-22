@@ -16,9 +16,13 @@ def wire(value):
     return json.dumps(value, separators=(",", ":"), ensure_ascii=False).encode()
 
 
-def run(binary, out, style):
+def run(binary, out, style, encoding=None):
+    compact = style in ("compact", "example")
+    args = [binary, "mcp", "--root", ROOT, "--output-dir", out]
+    if compact:
+        args.append("--compact")
     p = subprocess.Popen(
-        [binary, "mcp", "--root", ROOT, "--output-dir", out],
+        args,
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
     )
@@ -40,6 +44,9 @@ def run(binary, out, style):
             raise RuntimeError(reply)
         return reply["result"]
 
+    def tokens(value):
+        return len(encoding.encode_ordinary(wire(value).decode()))
+
     def call(name, **kwargs):
         t = perf_counter()
         reply = rpc("tools/call", {"name": name, "arguments": kwargs})
@@ -52,6 +59,8 @@ def run(binary, out, style):
                 "result_bytes": len(wire(value)),
             }
         )
+        if encoding is not None:
+            records[-1]["tokens"] = tokens(kwargs) + tokens(value)
         return value
 
     try:
@@ -64,9 +73,10 @@ def run(binary, out, style):
             },
         )
         rpc("notifications/initialized", {}, True)
+        tools = rpc("tools/list", {})["tools"]
         path = "skills/noema-pedagogy/examples/eigenvector-intuition.noema"
         plan = json.loads((SAMPLES / "eigenvector-intuition.plan.json").read_text())
-        if style in ("build", "paths"):
+        if compact or style in ("build", "paths"):
             options = (
                 {"plan": plan}
                 if style == "build"
@@ -74,7 +84,12 @@ def run(binary, out, style):
                     "plan_path": "skills/noema-pedagogy/examples/eigenvector-intuition.plan.json"
                 }
             )
-            item = call("build", path=path, fps=30, **options)
+            if style == "example":
+                item = call("make", example="eigenvector")
+            else:
+                item = call(
+                    "make" if compact else "build", path=path, fps=30, **options
+                )
             assert item["status"] == "done" and item["unverified"] == 0
             report = json.loads((out / item["job_id"] / "report-0.json").read_text())
         else:
@@ -84,6 +99,10 @@ def run(binary, out, style):
             report = call("evidence", scene_id=scene, plan=plan, fps=30)["reports"][0]
         assert report["evidence"]["passed"] and not report["layout"]["hard_errors"]
         return {
+            "tools": len(tools),
+            "schema_bytes": len(wire(tools)),
+            "schema_tokens": tokens(tools) if encoding else None,
+            "payload_tokens": sum(r["tokens"] for r in records) if encoding else None,
             "calls": len(records),
             "seconds": sum(x["seconds"] for x in records),
             "input_bytes": sum(x["input_bytes"] for x in records),
@@ -103,17 +122,38 @@ def main():
     parser.add_argument("--bin", type=Path, default=ROOT / "target/release/noema")
     parser.add_argument("--output", type=Path)
     parser.add_argument("--rounds", type=int, default=8)
+    parser.add_argument(
+        "--tokens",
+        action="store_true",
+        help="Count serialized JSON tokens using tiktoken o200k_base",
+    )
+    parser.add_argument(
+        "--baseline",
+        type=Path,
+        help="Optional older binary for the four full-profile workflows",
+    )
     args = parser.parse_args()
+    encoding = None
+    if args.tokens:
+        import tiktoken
+
+        encoding = tiktoken.get_encoding("o200k_base")
     if not 1 <= args.rounds <= 100:
         parser.error("rounds must be 1 to 100")
-    styles = ["separate", "brief", "build", "paths"]
+    styles = ["separate", "brief", "build", "paths", "compact", "example"]
     rows = {k: [] for k in styles}
     reference = None
     with tempfile.TemporaryDirectory() as directory:
         for n in range(args.rounds):
-            order = styles[n % 4 :] + styles[: n % 4]
+            offset = n % len(styles)
+            order = styles[offset:] + styles[:offset]
             for k in order:
-                item = run(args.bin.resolve(), Path(directory), k)
+                binary = (
+                    args.bin
+                    if k in ("compact", "example")
+                    else (args.baseline or args.bin)
+                )
+                item = run(binary.resolve(), Path(directory), k, encoding)
                 signature = {
                     key: item.pop(key) for key in ("hash", "checks", "evidence")
                 }
@@ -124,13 +164,21 @@ def main():
                 rows[k].append(item)
     summary = {}
     for k, items in rows.items():
-        v = {x: items[0][x] for x in ("calls", "input_bytes", "result_bytes")}
+        v = {
+            x: items[0][x]
+            for x in ("tools", "schema_bytes", "calls", "input_bytes", "result_bytes")
+        }
+        if encoding:
+            for field in ("schema_tokens", "payload_tokens"):
+                v[field] = median(item[field] for item in items)
         v["median_ms"] = round(1000 * median(a["seconds"] for a in items), 2)
         summary[k] = v
         print(k, v)
     data = {
         "binary": str(args.bin.resolve()),
+        "baseline": str((args.baseline or args.bin).resolve()),
         "rounds": args.rounds,
+        "tokenizer": "o200k_base" if encoding else None,
         "reference": reference,
         "units": "compact JSON argument and structuredContent bytes, local tools/call time only",
         "model_tokens": None,

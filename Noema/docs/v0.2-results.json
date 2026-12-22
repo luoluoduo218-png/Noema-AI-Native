@@ -1,0 +1,403 @@
+{
+  "baseline": "56c0cb8",
+  "candidate": "0.2.0",
+  "profile": "release",
+  "cpu": "Apple M6",
+  "ffmpeg": "9.0.2",
+  "mcp": {
+    "rounds": 12,
+    "tokenizer": "o200k_base",
+    "reference": {
+      "hash": "830966f0ce5b26c55476c097f54bb31eeb033df2d8c6bd1ed7267d9a81d4ddd0",
+      "checks": 206,
+      "evidence": [
+        {
+          "first_failure": null,
+          "goal": {
+            "at": "all",
+            "condition": {
+              "kind": "same_line"
+            },
+            "during": "reveal_invariant_axes",
+            "entity": "e1",
+            "skip_seconds": 0.38,
+            "view": null
+          },
+          "max": 1.0276068830260991e-13,
+          "min": 6.850712553507327e-14,
+          "passed": true,
+          "samples": 73
+        },
+        {
+          "first_failure": null,
+          "goal": {
+            "at": "middle",
+            "condition": {
+              "kind": "signed_label"
+            },
+            "during": "show_scales",
+            "entity": "e1",
+            "skip_seconds": 0.0,
+            "view": null
+          },
+          "max": 5.0,
+          "min": 5.0,
+          "passed": true,
+          "samples": 1
+        },
+        {
+          "first_failure": null,
+          "goal": {
+            "at": "all",
+            "condition": {
+              "kind": "length_ratio",
+              "measure_cue": "show_scales"
+            },
+            "during": "compare_hold",
+            "entity": "e1",
+            "skip_seconds": 0.0,
+            "view": null
+          },
+          "max": 4.999999999999999,
+          "min": 4.999999999999999,
+          "passed": true,
+          "samples": 63
+        },
+        {
+          "first_failure": null,
+          "goal": {
+            "at": "all",
+            "condition": {
+              "kind": "same_line"
+            },
+            "during": "reveal_invariant_axes",
+            "entity": "e2",
+            "skip_seconds": 0.38,
+            "view": null
+          },
+          "max": 1.5860420351485635e-13,
+          "min": 5.947657631807113e-14,
+          "passed": true,
+          "samples": 73
+        },
+        {
+          "first_failure": null,
+          "goal": {
+            "at": "middle",
+            "condition": {
+              "kind": "signed_label"
+            },
+            "during": "show_scales",
+            "entity": "e2",
+            "skip_seconds": 0.0,
+            "view": null
+          },
+          "max": 2.0,
+          "min": 2.0,
+          "passed": true,
+          "samples": 1
+        },
+        {
+          "first_failure": null,
+          "goal": {
+            "at": "all",
+            "condition": {
+              "kind": "length_ratio",
+              "measure_cue": "show_scales"
+            },
+            "during": "compare_hold",
+            "entity": "e2",
+            "skip_seconds": 0.0,
+            "view": null
+          },
+          "max": 2.0000000000000013,
+          "min": 2.0000000000000013,
+          "passed": true,
+          "samples": 63
+        }
+      ]
+    },
+    "units": "compact JSON argument and structuredContent bytes, local tools/call time only",
+    "model_tokens": null,
+    "codex_quota": null,
+    "summary": {
+      "separate": {
+        "tools": 14,
+        "schema_bytes": 13050,
+        "calls": 3,
+        "input_bytes": 1070,
+        "result_bytes": 4822,
+        "schema_tokens": 3010.0,
+        "payload_tokens": 1941.0,
+        "median_ms": 68.75
+      },
+      "brief": {
+        "tools": 14,
+        "schema_bytes": 13050,
+        "calls": 2,
+        "input_bytes": 990,
+        "result_bytes": 2233,
+        "schema_tokens": 3010.0,
+        "payload_tokens": 1032.0,
+        "median_ms": 67.23
+      },
+      "build": {
+        "tools": 14,
+        "schema_bytes": 13050,
+        "calls": 1,
+        "input_bytes": 898,
+        "result_bytes": 120,
+        "schema_tokens": 3010.0,
+        "payload_tokens": 288.0,
+        "median_ms": 70.66
+      },
+      "paths": {
+        "tools": 14,
+        "schema_bytes": 13050,
+        "calls": 1,
+        "input_bytes": 155,
+        "result_bytes": 120,
+        "schema_tokens": 3010.0,
+        "payload_tokens": 88.0,
+        "median_ms": 70.97
+      },
+      "compact": {
+        "tools": 3,
+        "schema_bytes": 2278,
+        "calls": 1,
+        "input_bytes": 155,
+        "result_bytes": 85,
+        "schema_tokens": 575.0,
+        "payload_tokens": 76.0,
+        "median_ms": 69.76
+      },
+      "example": {
+        "tools": 3,
+        "schema_bytes": 2278,
+        "calls": 1,
+        "input_bytes": 25,
+        "result_bytes": 85,
+        "schema_tokens": 575.0,
+        "payload_tokens": 40.0,
+        "median_ms": 71.37
+      }
+    }
+  },
+  "video": {
+    "project_rounds": 6,
+    "standalone_rounds": 12,
+    "order": [
+      "0.1.0",
+      "0.2.0"
+    ],
+    "units": "wall-clock seconds, decode hash computed separately",
+    "project": [
+      {
+        "project": "cold",
+        "seconds": [
+          [
+            1.4250225840078201,
+            1.3995547499798704,
+            1.4819058330031112,
+            1.5144567500101402,
+            1.4999682910274714,
+            1.3163241249858402
+          ],
+          [
+            1.363912499975413,
+            1.3394987920182757,
+            1.4732531250047032,
+            1.4907351660076529,
+            1.492238458013162,
+            1.3522039170202333
+          ]
+        ],
+        "median_s": [
+          1.4534642085054656,
+          1.4185828124900581
+        ],
+        "speedup": 1.0245889035932838,
+        "decoded": "SHA256=0c1e25edc2720f68285de704a7497c10763b6f863589549cc9db6773e1042e50"
+      },
+      {
+        "project": "repeat",
+        "seconds": [
+          [
+            1.3671748749911785,
+            1.3650617499952205,
+            1.5985097090015188,
+            1.5501427910057828,
+            1.5102004579966888,
+            1.4075700839748606
+          ],
+          [
+            0.2652555839740671,
+            0.27662687498377636,
+            0.2915274999977555,
+            0.31883841697708704,
+            0.2740342920005787,
+            0.2800638750195503
+          ]
+        ],
+        "median_s": [
+          1.4588852709857747,
+          0.27834537500166334
+        ],
+        "speedup": 5.241277211726822,
+        "decoded": "SHA256=0c1e25edc2720f68285de704a7497c10763b6f863589549cc9db6773e1042e50"
+      },
+      {
+        "project": "edit",
+        "seconds": [
+          [
+            1.37678395799594,
+            1.3898598749947269,
+            1.5047391249972861,
+            1.550728166999761,
+            1.528621083998587,
+            1.3926627920009196
+          ],
+          [
+            0.5486921660194639,
+            0.5377956659940537,
+            0.6265442909789272,
+            0.626239417004399,
+            0.5406432919844519,
+            0.5379260000190698
+          ]
+        ],
+        "median_s": [
+          1.4487009584991029,
+          0.5446677290019579
+        ],
+        "speedup": 2.659788493718333,
+        "decoded": "SHA256=45767d2451f6e02644b06a6ca6644375d09fb60e6d811ba9c439e85290d2834f"
+      }
+    ],
+    "render": [
+      {
+        "scene": "secant-sweep.noema",
+        "width": 1280,
+        "fps": 30,
+        "seconds": [
+          [
+            0.59574629101553,
+            0.5897554580005817,
+            0.5745196659991052,
+            0.4020417499996256,
+            0.3676295829936862,
+            0.36652758400305174,
+            0.4041275829949882,
+            0.3834281669987831,
+            0.3881167499930598,
+            0.38795891698100604,
+            0.39768600001116283,
+            0.3930586249916814
+          ],
+          [
+            0.5967032090120483,
+            0.5775739999953657,
+            0.6164628750120755,
+            0.6410315000102855,
+            0.36336137499893084,
+            0.36580233299173415,
+            0.37995945900911465,
+            0.3824179999937769,
+            0.37307283299742267,
+            0.3748919579957146,
+            0.3678022920212243,
+            0.3859897080110386
+          ]
+        ],
+        "median_s": [
+          0.39537231250142213,
+          0.3811887295014458
+        ],
+        "speedup": 1.0372088204667724,
+        "decoded": "SHA256=ff374394a11d9e8a6aef9c2f113844cc8bed7cdb36644e9eed360bdf76260cc4"
+      },
+      {
+        "scene": "eigenvector-intuition.noema",
+        "width": 1280,
+        "fps": 30,
+        "seconds": [
+          [
+            0.7519764170283452,
+            0.7471730420074891,
+            0.7446619590045884,
+            0.7388462079979945,
+            0.7436941670021042,
+            0.7469089170044754,
+            0.8083572089963127,
+            0.7560848339926451,
+            0.7696122079796623,
+            0.7557254159764852,
+            0.7698033749766182,
+            0.7560474580095615
+          ],
+          [
+            0.7470671659975778,
+            0.7444179999874905,
+            0.7509910829830915,
+            0.746754374995362,
+            0.7424690839834511,
+            0.7385829580016434,
+            0.8709163340099622,
+            0.7720195419969968,
+            0.757662457996048,
+            0.7708985829958692,
+            0.7615735839935951,
+            0.7790912079799455
+          ]
+        ],
+        "median_s": [
+          0.7538509165024152,
+          0.7543267704895698
+        ],
+        "speedup": 0.9993691673081605,
+        "decoded": "SHA256=c49f983b7937c9948787f7a9dad7be10b1863e44ea76c1f478e6a02378683a56"
+      },
+      {
+        "scene": "surface-section.noema",
+        "width": 1280,
+        "fps": 30,
+        "seconds": [
+          [
+            0.3287558750016615,
+            0.313666749978438,
+            0.31337383401114494,
+            0.31267704197671264,
+            0.3102984590223059,
+            0.31263004199718125,
+            0.3261360419855919,
+            0.3189809579926077,
+            0.3146217910107225,
+            0.3184955420147162,
+            0.32178025000030175,
+            0.31565970901283436
+          ],
+          [
+            0.3113838749995921,
+            0.3115503339795396,
+            0.31066787501913495,
+            0.3107667079893872,
+            0.312441125017358,
+            0.3159155410248786,
+            0.32157749999896623,
+            0.31344425000133924,
+            0.31951595898135565,
+            0.3180385410087183,
+            0.32611904200166464,
+            0.3466655840165913
+          ]
+        ],
+        "median_s": [
+          0.31514075001177844,
+          0.31467989551310893
+        ],
+        "speedup": 1.0014645184050226,
+        "decoded": "SHA256=6799dcb1852b50e912db963d87d570866c6d88ced27705f16c644ea5f58ee300"
+      }
+    ]
+  }
+}

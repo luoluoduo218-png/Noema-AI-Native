@@ -1,7 +1,9 @@
 //! Persistent production jobs. A job owns an immutable, self-contained manifest.
 //! Rooted references are resolved before dispatch. Workers never open author paths.
+mod clips;
 mod components;
 mod media;
+mod repair;
 use crate::{fail, save};
 use components::{Component, Native};
 use noema_ir::{Diagnostic, FrameClock, ResolvedScene, Result};
@@ -379,8 +381,16 @@ fn prepare(
 ) -> Result<(Program, f64, Json, Vec<f64>)> {
     let detail = |v: &Json| store(dir, &format!("report-{index}.json"), v);
     if let Some(src) = &c.source {
-        let scene = noema_dsl::parse(src)?;
-        let mut ir = noema_solver::solve(&scene, &BTreeMap::new())?;
+        let body = if p.auto_repair {
+            repair::fenced_lesson(src)
+        } else {
+            None
+        };
+        let mut scene = noema_dsl::parse(body.unwrap_or(src))?;
+        let (mut ir, mut repair) = repair::solve(&mut scene, p.auto_repair)?;
+        if body.is_some() {
+            repair.get_or_insert_with(|| json!({}))["removed_fence"] = json!(true);
+        }
         if (ir.viewport[0] / ir.viewport[1] - 16. / 9.).abs() > 0.001 {
             return Err(err("project requires 16:9 chapters"));
         }
@@ -396,7 +406,6 @@ fn prepare(
                 .transpose()
         };
         let mut report = noema_checker::check(&ir, 12.)?;
-        let mut repair = None;
         if p.auto_repair && !report.passed() {
             // Only change presentation weights. Preserve all cues, parameters and observations.
             if let Some(b) = scene
@@ -404,7 +413,7 @@ fn prepare(
                 .iter()
                 .find(|b| b.weights.len() == 2 && report.hard_errors.iter().any(|f| f.beat == b.id))
             {
-                for delta in [-0.08, 0.08] {
+                for delta in [-0.04, 0.04, -0.08, 0.08, -0.12, 0.12] {
                     let x =
                         (b.weights[0] / b.weights.iter().sum::<f64>() + delta).clamp(0.15, 0.85);
                     let patch = noema_checker::SoftPatch {
@@ -428,7 +437,9 @@ fn prepare(
                         && ir.duration == next.duration
                         && evidence(&next)?.is_none_or(|e| e.passed)
                     {
-                        repair = Some(json!({"beat":b.id,"weights":[x,1.-x]}));
+                        let changes = repair.get_or_insert_with(|| json!({}));
+                        changes["beat"] = json!(b.id);
+                        changes["weights"] = json!([x, 1. - x]);
                         ir = next;
                         report = check;
                         break;
@@ -584,7 +595,7 @@ fn engine_id() -> Result<String> {
         .clone()
 }
 
-fn chapter(p: &Project, i: usize, dir: &Path) -> Result<Json> {
+fn chapter(p: &Project, i: usize, dir: &Path, clips: &clips::Clips) -> Result<Json> {
     let ch = &p.chapters[i];
     let video = p.video;
     let cache_key = || -> Result<String> {
@@ -613,6 +624,9 @@ fn chapter(p: &Project, i: usize, dir: &Path) -> Result<Json> {
         {
             let mut meta = old["result"].clone();
             meta["reused"] = json!(true);
+            if let Some(fields) = meta.as_object_mut() {
+                fields.remove("reused_video");
+            }
             return Ok(meta);
         }
     }
@@ -625,8 +639,12 @@ fn chapter(p: &Project, i: usize, dir: &Path) -> Result<Json> {
         return Err(err("chapter exceeds 216000 frames"));
     }
     let thumb = media::proof(dir, i, &program, clock, duration, times)?;
-    if video {
-        let file = dir.join(format!("part-{i}.mp4"));
+    let clip = video.then(|| clips::key(p, ch, &program)).transpose()?;
+    let file = dir.join(format!("part-{i}.mp4"));
+    let reused_video = clip
+        .as_ref()
+        .is_some_and(|key| clips.restore(key, &file).is_some());
+    if video && !reused_video {
         for attempt in 0..2 {
             let encode = noema_render::encode_frames(
                 clock,
@@ -664,11 +682,14 @@ fn chapter(p: &Project, i: usize, dir: &Path) -> Result<Json> {
     for name in files(i, video) {
         hashes.insert(name.clone(), digest(&dir.join(name))?);
     }
-    let result = json!({"id":ch.id,"frames":clock.frames,"duration":duration,"proof_times":thumb,"verification":meta,"reused":false});
+    let mut result = json!({"id":ch.id,"frames":clock.frames,"duration":duration,"proof_times":thumb,"verification":meta,"reused":false});
+    if reused_video {
+        result["reused_video"] = json!(true);
+    }
     store(
         dir,
         &record,
-        &json!({"key":cache_key()?,"files":hashes,"result":result}),
+        &json!({"key":cache_key()?,"clip":clip,"files":hashes,"result":result}),
     )?;
     Ok(result)
 }
@@ -693,6 +714,12 @@ fn execute_chapters(dir: &Path, info: &mut Json) -> Result<()> {
     let mut frames = 0u64;
     let mut missing = 0;
     let mut reused = 0;
+    let mut reused_video = 0;
+    let clips = if p.video {
+        clips::Clips::recent(dir)
+    } else {
+        clips::Clips::default()
+    };
     let mut done = 0;
     // Bound the number of resident IRs. A failing batch still commits successful siblings.
     for start in (0..n).step_by(p.workers) {
@@ -710,11 +737,12 @@ fn execute_chapters(dir: &Path, info: &mut Json) -> Result<()> {
             for i in start..n.min(start + p.workers) {
                 let tx = tx.clone();
                 let p = &p;
+                let clips = &clips;
 
                 std::thread::Builder::new()
                     .stack_size(12 * 1024 * 1024)
                     .spawn_scoped(scope, move || {
-                        let r = std::panic::catch_unwind(|| chapter(p, i, dir))
+                        let r = std::panic::catch_unwind(|| chapter(p, i, dir, clips))
                             .unwrap_or_else(|_| Err(err("chapter panicked")));
                         let _ = tx.send((i, r));
                     })
@@ -732,6 +760,9 @@ fn execute_chapters(dir: &Path, info: &mut Json) -> Result<()> {
                         }
                         if v["reused"] == true {
                             reused += 1
+                        } else if v["reused_video"] == true {
+                            reused_video += 1;
+                            info["reused_video"] = json!(reused_video);
                         }
                         done += 1;
                         info["chapters"][i] = v;
