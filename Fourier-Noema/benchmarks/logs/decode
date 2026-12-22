@@ -1,0 +1,14 @@
+<release>/benchmarks/scripts/verify.py:6: DeprecationWarning: VideoStream.thread_type is deprecated; use VideoStream.cctx.thread_type instead
+  c=av.open(str(p));s=c.streams.video[0];s.thread_type='AUTO'
+<release>/benchmarks/scripts/verify.py:7: DeprecationWarning: VideoStream.width is deprecated; use VideoStream.cctx.width instead
+  assert (s.width,s.height,s.average_rate,len(c.streams.audio))==(1920,1080,fps,0)
+<release>/benchmarks/scripts/verify.py:7: DeprecationWarning: VideoStream.height is deprecated; use VideoStream.cctx.height instead
+  assert (s.width,s.height,s.average_rate,len(c.streams.audio))==(1920,1080,fps,0)
+noema/output/Fourier-Analysis.mp4 19800 0 [0, 1, 19797, 19798, 19799]
+<release>/benchmarks/scripts/verify.py:6: DeprecationWarning: VideoStream.thread_type is deprecated; use VideoStream.cctx.thread_type instead
+  c=av.open(str(p));s=c.streams.video[0];s.thread_type='AUTO'
+<release>/benchmarks/scripts/verify.py:7: DeprecationWarning: VideoStream.width is deprecated; use VideoStream.cctx.width instead
+  assert (s.width,s.height,s.average_rate,len(c.streams.audio))==(1920,1080,fps,0)
+<release>/benchmarks/scripts/verify.py:7: DeprecationWarning: VideoStream.height is deprecated; use VideoStream.cctx.height instead
+  assert (s.width,s.height,s.average_rate,len(c.streams.audio))==(1920,1080,fps,0)
+comparison/highlights/Noema.mp4 4500 0 []

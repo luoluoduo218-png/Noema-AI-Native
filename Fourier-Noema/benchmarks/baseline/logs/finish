@@ -1,0 +1,6 @@
+32 [('Gibbs', {'error': 4.166667921801093e-08, 'tolerance': 3e-08, 'passed': False})]
+Traceback (most recent call last):
+  File "<baseline>/shared/mathematics/validate.py", line 46, in <module>
+    assert all(a['passed'] for a in r.values())
+           ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError

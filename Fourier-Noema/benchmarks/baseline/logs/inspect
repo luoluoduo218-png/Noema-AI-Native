@@ -1,0 +1,6 @@
+<baseline>/benchmarks/scripts/clips.py:9: DeprecationWarning: VideoStream.width is deprecated; use VideoStream.cctx.width instead
+  stream=out.add_stream('libx264',rate=30);stream.width=640;stream.height=360;stream.pix_fmt='yuv420p'
+<baseline>/benchmarks/scripts/clips.py:9: DeprecationWarning: VideoStream.height is deprecated; use VideoStream.cctx.height instead
+  stream=out.add_stream('libx264',rate=30);stream.width=640;stream.height=360;stream.pix_fmt='yuv420p'
+<baseline>/benchmarks/scripts/clips.py:9: DeprecationWarning: VideoStream.pix_fmt is deprecated; use VideoStream.cctx.pix_fmt instead
+  stream=out.add_stream('libx264',rate=30);stream.width=640;stream.height=360;stream.pix_fmt='yuv420p'

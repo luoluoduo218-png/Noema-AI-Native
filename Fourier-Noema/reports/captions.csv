@@ -1,0 +1,112 @@
+cue,start_s,end_s,left,right,top,bottom,caption
+1,0,6,507,1412,1003,1040,Start with a point of light. Imagine it circling the origin.
+2,6,12,447,1470,1003,1040,The arrow from the center to the point always has length one.
+3,12,18,242,1677,1004,1040,"On the complex plane, the horizontal coordinate is real and the vertical one imaginary."
+4,18,24,367,1551,1003,1040,The two projections turn one rotation into two back-and-forth motions.
+5,24,30,394,1523,1004,1040,"As time moves to the right, the blue projection traces a cosine wave."
+6,30,36,358,1559,1004,1040,"The teal projection traces a sine wave, a quarter cycle behind the cosine."
+7,36,42,439,1481,1001,1039,Euler's formula writes both waves as one complex exponential.
+8,42,48,420,1499,1003,1040,Change the sign of the angular velocity and the rotation reverses.
+9,48,54,204,1716,1004,1040,Double the angular velocity and the arrow makes two turns in the time it took to make one.
+10,54,60,388,1532,1003,1040,Frequency sets the spacing of the waves. Phase sets where they start.
+11,60,66,617,1303,1003,1040,Follow one sine wave through a full cycle.
+12,66,72,360,1556,1003,1039,Add a wave with three times the frequency and one third the amplitude.
+13,72,78,484,1434,1003,1039,The fifth and seventh harmonics follow the same pattern.
+14,78,84,477,1441,1003,1040,The yellow line reads all four heights at the same position.
+15,84,90,423,1496,1004,1040,Stack the signed heights tip to tail. The endpoint gives their sum.
+16,90,96,334,1583,1003,1040,Add the heights at each position and the new wave begins to flatten on top.
+17,96,102,450,1470,1003,1040,Multiply by four over pi to get a partial sum for a square wave.
+18,102,108,266,1651,1003,1039,"With only odd harmonics, the second half of each cycle mirrors the first across zero."
+19,108,114,498,1418,1003,1040,"As we add terms, the ripples on the plateaus grow finer."
+20,114,120,365,1553,1003,1039,The root mean square error measures the difference over a whole cycle.
+21,120,125,427,1490,1003,1040,"The overall error keeps falling, yet peaks remain near the jumps."
+22,125,130,552,1367,1003,1040,Zoom in on a jump. Where does the first peak go?
+23,130,136,384,1536,1003,1039,Move toward zero. The box on the left tracks the scale of the close-up.
+24,136,142,385,1532,1003,1040,"The square wave jumps from minus one to plus one, a change of two."
+25,142,149,445,1472,1003,1040,Yellow marks the first peak. The red area lies above the target.
+26,149,156,301,1619,1003,1040,Double the number of terms and the first peak moves halfway toward the jump.
+27,156,163,549,1368,1004,1040,Watch the horizontal scale change as we zoom in.
+28,163,170,416,1502,1004,1040,"The peak moves closer to the jump, but its height barely changes."
+29,170,175,327,1593,1003,1040,Divide the excess height by the full jump of two to get the relative overshoot.
+30,175,180,305,1612,1003,1040,The overshoot approaches 8.949% of the jump. This is the Gibbs phenomenon.
+31,180,187,529,1390,1004,1040,One arrow rotating at constant speed traces a circle.
+32,187,194,337,1580,1004,1040,Add a component rotating the other way and the circle becomes an ellipse.
+33,194,201,410,1510,1003,1039,Place the center of each new circle at the tip of the previous arrow.
+34,201,208,338,1580,1003,1040,Choose the speeds and radii carefully and even the points of a star emerge.
+35,208,215,524,1394,1003,1040,The wings of a butterfly take more small corrections.
+36,215,221,399,1518,1001,1039,Think of the whale's outline as a closed curve in the complex plane.
+37,221,227,304,1615,1004,1040,Sample at equal distances along the curve so equal lengths carry equal weight.
+38,227,233,293,1627,1003,1040,Multiply by a counter-rotating factor and take the average to find one coefficient.
+39,233,239,443,1477,1004,1040,Its magnitude gives the radius. Its angle gives the initial phase.
+40,239,245,209,1708,1003,1040,The sign sets the direction. The absolute frequency counts turns per trip around the curve.
+41,245,251,254,1663,1004,1040,The constant term locates the drawing. We sort the other terms by decreasing radius.
+42,251,257,354,1566,1004,1040,Large circles sketch the body. Smaller ones guide the pen around the tail.
+43,257,263,366,1554,1003,1040,Each new group of terms removes some of the remaining squared error.
+44,263,269,404,1514,1003,1040,Tight turns at the mouth and the flipper call for higher frequencies.
+45,269,275,571,1349,1004,1040,Five hundred arrows are now rotating together.
+46,275,281,393,1524,1003,1039,A thousand circles move at once. The tip of the last arrow is our pen.
+47,281,288,397,1523,1003,1039,Follow the tip up close. Tiny circles fine-tune the bends in the curve.
+48,288,294,516,1404,1004,1040,Pull back and all those rotations become a single line.
+49,294,300,548,1372,1003,1039,Let the circles fade. The whale they drew remains.
+50,300,306,468,1453,1003,1040,How many rhythms are hidden in this one second of signal?
+51,306,312,335,1585,1003,1040,Keep time on the horizontal axis and give frequency a dimension of its own.
+52,312,318,398,1520,1003,1039,Separate the waves by frequency and each rhythm becomes visible.
+53,318,324,243,1675,1003,1039,"The waves make two, five and nine cycles per second, each with a different amplitude."
+54,324,330,575,1343,1003,1039,Turn the view to see where the frequencies lie.
+55,330,336,335,1582,1004,1039,The camera reveals the structure. We still need to calculate the amplitudes.
+56,336,342,372,1547,1003,1040,Multiply each signal value by a factor rotating in the opposite direction.
+57,342,348,311,1605,1003,1040,Average the complex values over one second to find the center of the winding.
+58,348,354,491,1426,1003,1040,At two hertz the center moves well away from the origin.
+59,354,360,377,1541,1003,1039,Sweep toward five hertz and the second component comes into focus.
+60,360,366,370,1547,1004,1040,At nine hertz the cosine component pulls the center along the real axis.
+61,366,371,254,1666,1003,1040,"For a real sinusoid, double its positive-frequency magnitude to recover its amplitude."
+62,371,375,388,1530,1003,1040,Observing just one second gives each frequency peak a visible width.
+63,375,381,366,1552,1003,1040,What new function can we make by sliding two shapes past each other?
+64,381,387,325,1595,1003,1040,Keep the original triangle in view as we reflect a copy across the vertical axis.
+65,387,393,383,1535,1003,1040,Slide the reflected triangle and watch where it overlaps the rectangle.
+66,393,399,458,1462,1004,1040,Multiply the heights at each position to get the middle curve.
+67,399,405,470,1447,1003,1039,The area under that product is the convolution at this shift.
+68,405,411,554,1366,1003,1039,Each shift adds another point to the curve below.
+69,411,417,341,1576,1003,1040,"While the triangle fits entirely inside the rectangle, the area stays constant."
+70,417,423,540,1379,1004,1039,"Once the shapes separate, the area returns to zero."
+71,423,429,355,1565,1003,1039,"In the frequency domain, convolution becomes pointwise multiplication."
+72,429,435,282,1638,1003,1040,Multiply the two magnitudes at each frequency to get the magnitude of the result.
+73,435,441,299,1621,1003,1040,Let brightness set the height of each pixel. The moon rises above the landscape.
+74,441,447,258,1662,1003,1040,Rotate the surface to see the difference in brightness between the sky and the ridges.
+75,447,453,528,1392,1004,1039,Even a landscape can start with simple plane waves.
+76,453,459,501,1416,1003,1039,Turn the frequency vector and the stripes rotate with it.
+77,459,465,189,1731,1003,1040,Higher frequencies pack the stripes closer together. Phase shifts slide them across the image.
+78,465,471,448,1468,1003,1039,Add waves from different directions and new textures appear.
+79,471,477,211,1707,1003,1040,The two-dimensional Fourier transform assigns a complex number to each frequency pair.
+80,477,483,287,1631,1003,1040,Start at the center of the spectrum. Broad patches of light and shade appear first.
+81,483,489,512,1405,1003,1040,Add higher frequencies and the trees and stars return.
+82,489,495,461,1457,1003,1040,Shrink the low-pass disk and the ridges lose their fine detail.
+83,495,501,380,1540,1003,1040,Keep only the frequencies outside the disk and sharp edges stand out.
+84,501,506,406,1513,1004,1040,Change the radius. Watch the reconstruction and its error together.
+85,506,512,262,1657,1004,1039,Swap phases between the landscape and the spiral. Which one supplies the shapes?
+86,512,520,436,1484,1003,1040,Keep just one conjugate pair and a single set of stripes appears.
+87,520,526,438,1482,1004,1040,Fourier wanted to understand how heat moves through matter.
+88,526,532,352,1568,1003,1040,Both ends of the rod stay at zero. Color and height show the temperature.
+89,532,538,301,1617,1003,1039,Sharp temperature differences fade first. The entire rod then cools more slowly.
+90,538,544,377,1540,1003,1039,"Where the temperature curve bends downward, the temperature falls."
+91,544,550,373,1545,1003,1039,Split the initial profile into sine waves. Each one vanishes at both ends.
+92,550,556,534,1386,1004,1039,Each mode keeps its shape as its amplitude decays.
+93,556,562,124,1794,1003,1039,The exponent contains the frequency squared. Twice the frequency means four times the decay rate.
+94,562,568,460,1460,1004,1039,Fine ripples soon disappear while the slowest wave remains.
+95,568,574,422,1498,1003,1040,Extend the rod into a square plate and hold all four edges at zero.
+96,574,580,424,1494,1003,1039,"Seen from above, three hot spots start at different temperatures."
+97,580,586,228,1692,1003,1039,Raise the surface by temperature. White curves connect points at the same temperature.
+98,586,592,451,1466,1003,1040,"As heat spreads, the peaks fall and the valleys begin to warm."
+99,592,598,300,1617,1003,1039,The colors below and the surface above come from the same temperature field.
+100,598,604,334,1584,1003,1040,Curvature in both directions determines how fast the temperature changes.
+101,604,610,311,1606,1001,1039,Add the squares of the two spatial frequencies to find each mode's decay rate.
+102,610,616,497,1421,1004,1040,Separate peaks gradually merge into one broad mound.
+103,616,622,481,1439,1004,1040,Even the slowest mode loses heat through the cold edges.
+104,622,630,358,1560,1003,1040,"Given enough time, the temperature of the entire plate approaches zero."
+105,630,634,441,1479,1004,1040,Rotation casts a shadow. Add the shadows and you get a wave.
+106,634,639,414,1503,1004,1039,The same waves can approximate a square wave or draw a whale.
+107,639,643,433,1485,1003,1039,Separate the frequencies and a complex rhythm becomes clear.
+108,643,647,459,1460,1003,1040,Give the waves two directions and the moonlit ridges return.
+109,647,652,438,1482,1004,1039,Let each mode decay at its own rate and the hot peaks subside.
+110,652,656,534,1383,1004,1040,We are back to one arrow turning on the unit circle.
+111,656,660,512,1407,1004,1039,Countless simple rotations can draw a complex world.

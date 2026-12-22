@@ -1,0 +1,47 @@
+{
+  "selected": {
+    "jobs": 9,
+    "seconds": 116.24990654105204,
+    "frames": 19800,
+    "peak_rss": 1754.328125,
+    "cpu_mean": 447.40133272092,
+    "cpu_peak": 716.4,
+    "rss_mean": 847.2721422163341
+  },
+  "current_jobs": {
+    "jobs": 18,
+    "seconds": 122.44931391510181,
+    "frames": 21780,
+    "peak_rss": 1754.328125,
+    "cpu_mean": 437.12864177141466,
+    "cpu_peak": 716.4,
+    "rss_mean": 819.0463873770514
+  },
+  "preview": {
+    "jobs": 9,
+    "seconds": 6.19940737404977,
+    "frames": 1980,
+    "peak_rss": 1365.3125,
+    "cpu_mean": 244.4974286970919,
+    "cpu_peak": 446.9,
+    "rss_mean": 289.76331818364724
+  },
+  "formal": {
+    "jobs": 9,
+    "seconds": 116.24990654105204,
+    "frames": 19800,
+    "peak_rss": 1754.328125,
+    "cpu_mean": 447.40133272092,
+    "cpu_peak": 716.4,
+    "rss_mean": 847.2721422163341
+  },
+  "selected_stress_tests": {
+    "jobs": 78,
+    "seconds": 204.29611674929038,
+    "frames": 23400,
+    "peak_rss": 5992.5625,
+    "cpu_mean": 495.1885709006299,
+    "cpu_peak": 759.0,
+    "rss_mean": 1380.0029840310176
+  }
+}

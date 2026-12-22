@@ -1,0 +1,17 @@
+{
+  "path": "noema/output/Fourier-Analysis.mp4",
+  "frames": 19800,
+  "fps": 30,
+  "size": 99612242,
+  "pts_error": [],
+  "duplicate": [],
+  "black": [
+    0,
+    1,
+    19797,
+    19798,
+    19799
+  ],
+  "sha256": "34803420411061509ddf70e6c10610d547735562c1228efd49e41f7d24fdefbb",
+  "decoded": "7ab041a41b6f03bcd1867a5273f536ce00ad30ca55fdd4ed610bba15653569d4"
+}

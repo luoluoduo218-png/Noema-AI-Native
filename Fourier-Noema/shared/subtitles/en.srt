@@ -1,0 +1,444 @@
+1
+00:00:00,000 --> 00:00:06,000
+Start with a point of light. Imagine it circling the origin.
+
+2
+00:00:06,000 --> 00:00:12,000
+The arrow from the center to the point always has length one.
+
+3
+00:00:12,000 --> 00:00:18,000
+On the complex plane, the horizontal coordinate is real and the vertical one imaginary.
+
+4
+00:00:18,000 --> 00:00:24,000
+The two projections turn one rotation into two back-and-forth motions.
+
+5
+00:00:24,000 --> 00:00:30,000
+As time moves to the right, the blue projection traces a cosine wave.
+
+6
+00:00:30,000 --> 00:00:36,000
+The teal projection traces a sine wave, a quarter cycle behind the cosine.
+
+7
+00:00:36,000 --> 00:00:42,000
+Euler's formula writes both waves as one complex exponential.
+
+8
+00:00:42,000 --> 00:00:48,000
+Change the sign of the angular velocity and the rotation reverses.
+
+9
+00:00:48,000 --> 00:00:54,000
+Double the angular velocity and the arrow makes two turns in the time it took to make one.
+
+10
+00:00:54,000 --> 00:01:00,000
+Frequency sets the spacing of the waves. Phase sets where they start.
+
+11
+00:01:00,000 --> 00:01:06,000
+Follow one sine wave through a full cycle.
+
+12
+00:01:06,000 --> 00:01:12,000
+Add a wave with three times the frequency and one third the amplitude.
+
+13
+00:01:12,000 --> 00:01:18,000
+The fifth and seventh harmonics follow the same pattern.
+
+14
+00:01:18,000 --> 00:01:24,000
+The yellow line reads all four heights at the same position.
+
+15
+00:01:24,000 --> 00:01:30,000
+Stack the signed heights tip to tail. The endpoint gives their sum.
+
+16
+00:01:30,000 --> 00:01:36,000
+Add the heights at each position and the new wave begins to flatten on top.
+
+17
+00:01:36,000 --> 00:01:42,000
+Multiply by four over pi to get a partial sum for a square wave.
+
+18
+00:01:42,000 --> 00:01:48,000
+With only odd harmonics, the second half of each cycle mirrors the first across zero.
+
+19
+00:01:48,000 --> 00:01:54,000
+As we add terms, the ripples on the plateaus grow finer.
+
+20
+00:01:54,000 --> 00:02:00,000
+The root mean square error measures the difference over a whole cycle.
+
+21
+00:02:00,000 --> 00:02:05,000
+The overall error keeps falling, yet peaks remain near the jumps.
+
+22
+00:02:05,000 --> 00:02:10,000
+Zoom in on a jump. Where does the first peak go?
+
+23
+00:02:10,000 --> 00:02:16,000
+Move toward zero. The box on the left tracks the scale of the close-up.
+
+24
+00:02:16,000 --> 00:02:22,000
+The square wave jumps from minus one to plus one, a change of two.
+
+25
+00:02:22,000 --> 00:02:29,000
+Yellow marks the first peak. The red area lies above the target.
+
+26
+00:02:29,000 --> 00:02:36,000
+Double the number of terms and the first peak moves halfway toward the jump.
+
+27
+00:02:36,000 --> 00:02:43,000
+Watch the horizontal scale change as we zoom in.
+
+28
+00:02:43,000 --> 00:02:50,000
+The peak moves closer to the jump, but its height barely changes.
+
+29
+00:02:50,000 --> 00:02:55,000
+Divide the excess height by the full jump of two to get the relative overshoot.
+
+30
+00:02:55,000 --> 00:03:00,000
+The overshoot approaches 8.949% of the jump. This is the Gibbs phenomenon.
+
+31
+00:03:00,000 --> 00:03:07,000
+One arrow rotating at constant speed traces a circle.
+
+32
+00:03:07,000 --> 00:03:14,000
+Add a component rotating the other way and the circle becomes an ellipse.
+
+33
+00:03:14,000 --> 00:03:21,000
+Place the center of each new circle at the tip of the previous arrow.
+
+34
+00:03:21,000 --> 00:03:28,000
+Choose the speeds and radii carefully and even the points of a star emerge.
+
+35
+00:03:28,000 --> 00:03:35,000
+The wings of a butterfly take more small corrections.
+
+36
+00:03:35,000 --> 00:03:41,000
+Think of the whale's outline as a closed curve in the complex plane.
+
+37
+00:03:41,000 --> 00:03:47,000
+Sample at equal distances along the curve so equal lengths carry equal weight.
+
+38
+00:03:47,000 --> 00:03:53,000
+Multiply by a counter-rotating factor and take the average to find one coefficient.
+
+39
+00:03:53,000 --> 00:03:59,000
+Its magnitude gives the radius. Its angle gives the initial phase.
+
+40
+00:03:59,000 --> 00:04:05,000
+The sign sets the direction. The absolute frequency counts turns per trip around the curve.
+
+41
+00:04:05,000 --> 00:04:11,000
+The constant term locates the drawing. We sort the other terms by decreasing radius.
+
+42
+00:04:11,000 --> 00:04:17,000
+Large circles sketch the body. Smaller ones guide the pen around the tail.
+
+43
+00:04:17,000 --> 00:04:23,000
+Each new group of terms removes some of the remaining squared error.
+
+44
+00:04:23,000 --> 00:04:29,000
+Tight turns at the mouth and the flipper call for higher frequencies.
+
+45
+00:04:29,000 --> 00:04:35,000
+Five hundred arrows are now rotating together.
+
+46
+00:04:35,000 --> 00:04:41,000
+A thousand circles move at once. The tip of the last arrow is our pen.
+
+47
+00:04:41,000 --> 00:04:48,000
+Follow the tip up close. Tiny circles fine-tune the bends in the curve.
+
+48
+00:04:48,000 --> 00:04:54,000
+Pull back and all those rotations become a single line.
+
+49
+00:04:54,000 --> 00:05:00,000
+Let the circles fade. The whale they drew remains.
+
+50
+00:05:00,000 --> 00:05:06,000
+How many rhythms are hidden in this one second of signal?
+
+51
+00:05:06,000 --> 00:05:12,000
+Keep time on the horizontal axis and give frequency a dimension of its own.
+
+52
+00:05:12,000 --> 00:05:18,000
+Separate the waves by frequency and each rhythm becomes visible.
+
+53
+00:05:18,000 --> 00:05:24,000
+The waves make two, five and nine cycles per second, each with a different amplitude.
+
+54
+00:05:24,000 --> 00:05:30,000
+Turn the view to see where the frequencies lie.
+
+55
+00:05:30,000 --> 00:05:36,000
+The camera reveals the structure. We still need to calculate the amplitudes.
+
+56
+00:05:36,000 --> 00:05:42,000
+Multiply each signal value by a factor rotating in the opposite direction.
+
+57
+00:05:42,000 --> 00:05:48,000
+Average the complex values over one second to find the center of the winding.
+
+58
+00:05:48,000 --> 00:05:54,000
+At two hertz the center moves well away from the origin.
+
+59
+00:05:54,000 --> 00:06:00,000
+Sweep toward five hertz and the second component comes into focus.
+
+60
+00:06:00,000 --> 00:06:06,000
+At nine hertz the cosine component pulls the center along the real axis.
+
+61
+00:06:06,000 --> 00:06:11,000
+For a real sinusoid, double its positive-frequency magnitude to recover its amplitude.
+
+62
+00:06:11,000 --> 00:06:15,000
+Observing just one second gives each frequency peak a visible width.
+
+63
+00:06:15,000 --> 00:06:21,000
+What new function can we make by sliding two shapes past each other?
+
+64
+00:06:21,000 --> 00:06:27,000
+Keep the original triangle in view as we reflect a copy across the vertical axis.
+
+65
+00:06:27,000 --> 00:06:33,000
+Slide the reflected triangle and watch where it overlaps the rectangle.
+
+66
+00:06:33,000 --> 00:06:39,000
+Multiply the heights at each position to get the middle curve.
+
+67
+00:06:39,000 --> 00:06:45,000
+The area under that product is the convolution at this shift.
+
+68
+00:06:45,000 --> 00:06:51,000
+Each shift adds another point to the curve below.
+
+69
+00:06:51,000 --> 00:06:57,000
+While the triangle fits entirely inside the rectangle, the area stays constant.
+
+70
+00:06:57,000 --> 00:07:03,000
+Once the shapes separate, the area returns to zero.
+
+71
+00:07:03,000 --> 00:07:09,000
+In the frequency domain, convolution becomes pointwise multiplication.
+
+72
+00:07:09,000 --> 00:07:15,000
+Multiply the two magnitudes at each frequency to get the magnitude of the result.
+
+73
+00:07:15,000 --> 00:07:21,000
+Let brightness set the height of each pixel. The moon rises above the landscape.
+
+74
+00:07:21,000 --> 00:07:27,000
+Rotate the surface to see the difference in brightness between the sky and the ridges.
+
+75
+00:07:27,000 --> 00:07:33,000
+Even a landscape can start with simple plane waves.
+
+76
+00:07:33,000 --> 00:07:39,000
+Turn the frequency vector and the stripes rotate with it.
+
+77
+00:07:39,000 --> 00:07:45,000
+Higher frequencies pack the stripes closer together. Phase shifts slide them across the image.
+
+78
+00:07:45,000 --> 00:07:51,000
+Add waves from different directions and new textures appear.
+
+79
+00:07:51,000 --> 00:07:57,000
+The two-dimensional Fourier transform assigns a complex number to each frequency pair.
+
+80
+00:07:57,000 --> 00:08:03,000
+Start at the center of the spectrum. Broad patches of light and shade appear first.
+
+81
+00:08:03,000 --> 00:08:09,000
+Add higher frequencies and the trees and stars return.
+
+82
+00:08:09,000 --> 00:08:15,000
+Shrink the low-pass disk and the ridges lose their fine detail.
+
+83
+00:08:15,000 --> 00:08:21,000
+Keep only the frequencies outside the disk and sharp edges stand out.
+
+84
+00:08:21,000 --> 00:08:26,000
+Change the radius. Watch the reconstruction and its error together.
+
+85
+00:08:26,000 --> 00:08:32,000
+Swap phases between the landscape and the spiral. Which one supplies the shapes?
+
+86
+00:08:32,000 --> 00:08:40,000
+Keep just one conjugate pair and a single set of stripes appears.
+
+87
+00:08:40,000 --> 00:08:46,000
+Fourier wanted to understand how heat moves through matter.
+
+88
+00:08:46,000 --> 00:08:52,000
+Both ends of the rod stay at zero. Color and height show the temperature.
+
+89
+00:08:52,000 --> 00:08:58,000
+Sharp temperature differences fade first. The entire rod then cools more slowly.
+
+90
+00:08:58,000 --> 00:09:04,000
+Where the temperature curve bends downward, the temperature falls.
+
+91
+00:09:04,000 --> 00:09:10,000
+Split the initial profile into sine waves. Each one vanishes at both ends.
+
+92
+00:09:10,000 --> 00:09:16,000
+Each mode keeps its shape as its amplitude decays.
+
+93
+00:09:16,000 --> 00:09:22,000
+The exponent contains the frequency squared. Twice the frequency means four times the decay rate.
+
+94
+00:09:22,000 --> 00:09:28,000
+Fine ripples soon disappear while the slowest wave remains.
+
+95
+00:09:28,000 --> 00:09:34,000
+Extend the rod into a square plate and hold all four edges at zero.
+
+96
+00:09:34,000 --> 00:09:40,000
+Seen from above, three hot spots start at different temperatures.
+
+97
+00:09:40,000 --> 00:09:46,000
+Raise the surface by temperature. White curves connect points at the same temperature.
+
+98
+00:09:46,000 --> 00:09:52,000
+As heat spreads, the peaks fall and the valleys begin to warm.
+
+99
+00:09:52,000 --> 00:09:58,000
+The colors below and the surface above come from the same temperature field.
+
+100
+00:09:58,000 --> 00:10:04,000
+Curvature in both directions determines how fast the temperature changes.
+
+101
+00:10:04,000 --> 00:10:10,000
+Add the squares of the two spatial frequencies to find each mode's decay rate.
+
+102
+00:10:10,000 --> 00:10:16,000
+Separate peaks gradually merge into one broad mound.
+
+103
+00:10:16,000 --> 00:10:22,000
+Even the slowest mode loses heat through the cold edges.
+
+104
+00:10:22,000 --> 00:10:30,000
+Given enough time, the temperature of the entire plate approaches zero.
+
+105
+00:10:30,000 --> 00:10:34,000
+Rotation casts a shadow. Add the shadows and you get a wave.
+
+106
+00:10:34,000 --> 00:10:39,000
+The same waves can approximate a square wave or draw a whale.
+
+107
+00:10:39,000 --> 00:10:43,000
+Separate the frequencies and a complex rhythm becomes clear.
+
+108
+00:10:43,000 --> 00:10:47,000
+Give the waves two directions and the moonlit ridges return.
+
+109
+00:10:47,000 --> 00:10:52,000
+Let each mode decay at its own rate and the hot peaks subside.
+
+110
+00:10:52,000 --> 00:10:56,000
+We are back to one arrow turning on the unit circle.
+
+111
+00:10:56,000 --> 00:11:00,000
+Countless simple rotations can draw a complex world.
+

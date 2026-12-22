@@ -1,0 +1,21 @@
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\begin{align*}
+e^{i\theta}&=\cos\theta+i\sin\theta\\
+S_N(x)&=\frac4\pi\sum_{k=0}^{N-1}\frac{\sin((2k+1)x)}{2k+1}\\
+x_1&=\frac{\pi}{2N},&
+\lim_{N\to\infty}\frac{S_N(x_1)-1}{2}&=\frac{\operatorname{Si}(\pi)}{\pi}-\frac12\\
+c_n&=\int_0^1 z(t)e^{-2\pi i n t}\,dt,&
+z(t)&\approx c_0+\sum_{n\in K}c_ne^{2\pi i n t}\\
+F(\xi)&=\int_{-\infty}^\infty f(t)e^{-2\pi i\xi t}\,dt,&
+F_T(\xi)&=\frac1T\int_0^T f(t)e^{-2\pi i\xi t}\,dt\\
+(f*g)(t)&=\int_{-\infty}^\infty f(\tau)g(t-\tau)\,d\tau,&
+\mathcal F\{f*g\}&=\mathcal F\{f\}\mathcal F\{g\}\\
+F(u,v)&=\iint f(x,y)e^{-2\pi i(ux+vy)}\,dx\,dy\\
+\partial_t u&=\alpha\partial_{xx}u,&
+u&=\sum_{n=1}^\infty b_n\sin(n\pi x/L)e^{-\alpha(n\pi/L)^2t}\\
+\partial_t u&=\alpha(\partial_{xx}u+\partial_{yy}u),&
+b_{mn}(t)&=b_{mn}(0)e^{-\alpha\pi^2(m^2+n^2)t}.
+\end{align*}
+\end{document}

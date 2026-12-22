@@ -1,0 +1,81 @@
+   Compiling fourier v0.1.0 (<baseline>/noema/source)
+warning: unused import: `PI`
+ --> src/main.rs:4:74
+  |
+4 | use std::{sync::{LazyLock,Mutex,Arc},collections::BTreeMap,f64::consts::{PI,TAU},time::Instant,io::Write};
+  |                                                                          ^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `path` is never used
+ --> src/path.rs:1:4
+  |
+1 | fn path(d: &str, n: usize) -> Result<Vec<C>,String> {
+  |    ^^^^
+  |
+  = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `R` is never used
+ --> src/main.rs:7:133
+  |
+7 | ...Y:Color=[255,209,102,255];const V:Color=[177,151,252,255];const R:Color=[255,107,107,255];const W:Color=[232,237,245,255];const M:...
+  |                                                                    ^
+
+warning: constant `M` is never used
+ --> src/main.rs:7:197
+  |
+7 | ...R:Color=[255,107,107,255];const W:Color=[232,237,245,255];const M:Color=[148,163,184,255];const G:Color=[49,67,98,255];const BG:Co...
+  |                                                                    ^
+
+warning: constant `G` is never used
+ --> src/main.rs:7:229
+  |
+7 | ...W:Color=[232,237,245,255];const M:Color=[148,163,184,255];const G:Color=[49,67,98,255];const BG:Color=[11,16,32,255];
+  |                                                                    ^
+
+warning: multiple methods are never used
+  --> src/main.rs:17:4
+   |
+14 | impl Page{
+   | --------- methods in this implementation
+...
+17 | fn line(&mut self,a:P,b:P,c:Color,width:f64){self.add(Shape::Line{a,b,width},c)}
+   |    ^^^^
+18 | fn poly(&mut self,points:Vec<P>,c:Color,width:f64){if points.len()>1{self.add(Shape::Polyline{points,width,closed:false,fill:false},...
+19 | fn fill(&mut self,points:Vec<P>,c:Color){self.add(Shape::Polyline{points,width:0.,closed:true,fill:true},c)}
+   |    ^^^^
+20 | fn rect(&mut self,x:f64,y:f64,w:f64,h:f64,c:Color){self.add(Shape::Rect{rect:[x,y,w,h],radius:0.},c)}
+   |    ^^^^
+21 | fn dot(&mut self,center:P,radius:f64,c:Color){if radius>0.{self.add(Shape::Circle{center,radius},c)}}
+22 | fn glow(&mut self,p:P,c:Color){for i in (1..=7).rev(){self.dot(p,5.+i as f64*3.,fade(c,0.06))}self.dot(p,7.,c);self.dot(p,3.,W)}
+   |    ^^^^
+23 | fn ring(&mut self,[x,y]:P,r:f64,c:Color,w:f64){self.poly(pts(((r*1.6)as usize).clamp(12,900),|a|[x+r*(a*TAU).cos(),y+r*(a*TAU).sin()...
+   |    ^^^^
+24 | fn arrow(&mut self,a:P,b:P,c:Color,w:f64){self.line(a,b,c,w);let u=b[0]-a[0];let v=b[1]-a[1];let l=u.hypot(v);if l>8.{let k=(w*3.5)....
+   |    ^^^^^
+...
+32 | fn lead(&mut self,a:P,[x,y]:P,c:Color,k:&str,q:f64){let d=if a[0]<x{-1.}else{1.};let b=[x+d*114.,y];let m=[x+d*154.,y];let mix=|u:P,...
+   |    ^^^^
+33 | fn axis(&mut self,x:f64,y:f64,w:f64,h:f64){for i in 0..=8{let a=x+w*i as f64/8.;self.line([a,y-h],[a,y+h],fade(G,0.55),1.3)}self.lin...
+   |    ^^^^
+
+warning: `fourier` (bin "fourier") generated 6 warnings (run `cargo fix --bin "fourier" -p fourier` to apply 1 suggestion)
+    Finished `release` profile [optimized] target(s) in 0.68s
+        0.71 real         1.15 user         0.21 sys
+           293666816  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+               55853  page reclaims
+                2444  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   3  signals received
+                1184  voluntary context switches
+                5937  involuntary context switches
+          1538332306  instructions retired
+           487770176  cycles elapsed
+            55509808  peak memory footprint

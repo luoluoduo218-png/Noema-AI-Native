@@ -1,0 +1,16 @@
+{
+  "os": "macOS-27.3-arm64-arm-64bit-Mach-O",
+  "cores": 12,
+  "memory_bytes": 25769803776,
+  "free_bytes": 90495528960,
+  "rust": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+  "ffmpeg": "ffmpeg version 9.0.2 Copyright (c) 2000-2026 the FFmpeg developers",
+  "python": "3.13.18",
+  "engine": "Noema workspace 0.1.0, bundled Rust libraries",
+  "renderer": "CpuRenderer",
+  "fps": 30,
+  "benchmark_fps": 60,
+  "width": 1920,
+  "height": 1080,
+  "hardware": "Chip: Apple M6\n      Total Number of Cores: 12 (2 Super, 4 Performance, and 6 Efficiency)\n      Memory: 24 GB\n      Chipset Model: Apple M6\n      Total Number of Cores: 12\n      Metal Support: Metal 4"
+}

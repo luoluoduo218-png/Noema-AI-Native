@@ -1,0 +1,20 @@
+   Compiling fourier v0.1.0 (<baseline>/noema/source)
+    Finished `release` profile [optimized] target(s) in 1.46s
+        1.48 real         2.94 user         0.22 sys
+           294797312  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+               66605  page reclaims
+                 118  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   3  signals received
+                  66  voluntary context switches
+                7100  involuntary context switches
+          1508686120  instructions retired
+           506771474  cycles elapsed
+            55214872  peak memory footprint

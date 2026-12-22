@@ -1,0 +1,25 @@
+{
+  "first": {
+    "utc": "2026-12-16T00:47:52.553Z",
+    "input_tokens": 24631,
+    "cached_input_tokens": 11008,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 222,
+    "reasoning_output_tokens": 0,
+    "total_tokens": 24853
+  },
+  "latest": {
+    "utc": "2026-12-16T01:08:45.911Z",
+    "input_tokens": 6399902,
+    "cached_input_tokens": 6281987,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 51538,
+    "reasoning_output_tokens": 1793,
+    "total_tokens": 6451440
+  },
+  "quota": null,
+  "hardware_flops": null,
+  "wall_from_first_tool_seconds": 1262.533801,
+  "measured": "2026-12-16T01:08:54.533801+00:00",
+  "scope": "Original Noema production session, reused by request. Excludes English edition work."
+}

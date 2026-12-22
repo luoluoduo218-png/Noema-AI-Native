@@ -1,0 +1,14 @@
+[package]
+name = "noema-math-layout"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+noema-ir = { path = "../noema-ir" }
+typst = "=0.13.1"
+ttf-parser = "=0.24.1"
+kurbo = "=0.11.3"
+sha2 = "0.10"
+toml = "0.8"
+serde = { version = "1", features = ["derive"] }
+libm = "=0.2.15"

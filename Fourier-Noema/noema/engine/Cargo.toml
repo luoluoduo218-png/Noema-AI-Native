@@ -1,0 +1,27 @@
+[workspace]
+resolver = "2"
+members = ["crates/*"]
+default-members = ["crates/noema-render"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+[workspace.dependencies]
+serde = {version="1",features=["derive"]}
+serde_json = {version="1",features=["float_roundtrip"]}
+libm = "=0.2.15"
+blake3 = "1"
+tiny-skia = "0.11"
+clap = {version="4",features=["derive"]}
+noema-ir = {path="crates/noema-ir"}
+noema-math = {path="crates/noema-math"}
+noema-dsl = {path="crates/noema-dsl"}
+noema-math-layout = {path="crates/noema-math-layout"}
+noema-render = {path="crates/noema-render"}
+noema-solver = {path="crates/noema-solver"}
+noema-checker = {path="crates/noema-checker"}
+
+[profile.dev]
+debug = 0
+[profile.test]
+debug = 0

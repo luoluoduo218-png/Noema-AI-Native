@@ -1,0 +1,30 @@
+[package]
+name = "noema-render"
+version = "0.1.0"
+edition = "2021"
+
+[features]
+gpu = ["dep:vello", "dep:pollster"]
+desktop = ["gpu", "dep:winit"]
+
+[dependencies]
+noema-ir = { path = "../noema-ir" }
+tiny-skia = "=0.11.4"
+rayon = "1.10"
+kurbo = "=0.11.3"
+tempfile = "3"
+vello = { version = "=0.4.1", optional = true }
+pollster = { version = "0.4", optional = true }
+png = "=0.17.16"
+serde_json = "1"
+winit = { version = "=0.30.12", optional = true }
+
+[[bin]]
+name = "noema-render-samples"
+path = "src/bin/samples.rs"
+required-features = ["gpu"]
+
+[[bin]]
+name = "noema-play"
+path = "src/bin/play.rs"
+required-features = ["desktop"]

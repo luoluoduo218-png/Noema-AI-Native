@@ -1,0 +1,20 @@
+    Blocking waiting for file lock on build directory
+    Finished `release` profile [optimized] target(s) in 13.22s
+       13.29 real         0.12 user         0.09 sys
+            78053376  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+               15917  page reclaims
+                   7  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   3  signals received
+                 121  voluntary context switches
+                 689  involuntary context switches
+            22551532  instructions retired
+            14752820  cycles elapsed
+             1573200  peak memory footprint

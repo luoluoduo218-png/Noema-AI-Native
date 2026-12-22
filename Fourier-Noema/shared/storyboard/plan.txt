@@ -1,0 +1,9 @@
+60|One turn, two waves|A point of light|The complex plane|Two shadows|Euler's identity|Speed and phase
+70|Building a square wave|Odd harmonics|Add at one point|Partial sums|Mean square error|Near a jump
+50|The stubborn ripple|Zoom at zero|First peak|Narrower ripples|A moving scale|The Gibbs limit
+120|A thousand circles|Simple paths|From a path to numbers|Signed frequencies|Reconstruction|Inside the pen
+75|Listening for frequencies|One second|Separate the modes|Change the view|Extract amplitude|Wind and average
+60|Convolution|Reflect|Translate|Multiply|Integrate|Multiply spectra
+85|A landscape of waves|Brightness as height|Plane waves|Spatial frequency|Filter the spectrum|Phase and structure
+110|The flow of heat|A cooling rod|Sine modes|A square plate|Diffusion|Spectral decay
+30|One idea, many forms|Rotation|Harmonics|Contours|Images and heat|Return

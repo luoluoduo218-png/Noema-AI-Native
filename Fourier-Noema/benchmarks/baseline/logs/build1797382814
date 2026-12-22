@@ -1,0 +1,28 @@
+   Compiling fourier v0.1.0 (<baseline>/noema/source)
+error: no rules expected `.`
+  --> src/probe.rs:20:38
+   |
+20 |     "gibbs":[5,10,20,50,100,500,1000].map(|n|(n,square(PI/(2.*n as f64),n),rms(n))),
+   |                                      ^ no rules expected this token in macro call
+   |
+   = note: while trying to match end of macro
+
+error: could not compile `fourier` (bin "fourier") due to 1 previous error
+        0.13 real         0.06 user         0.06 sys
+            79921152  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+               13051  page reclaims
+                  69  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   1  signals received
+                   8  voluntary context switches
+                 655  involuntary context switches
+          1490314265  instructions retired
+           423510756  cycles elapsed
+            54412056  peak memory footprint

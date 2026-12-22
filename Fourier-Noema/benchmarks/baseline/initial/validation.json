@@ -1,0 +1,207 @@
+{
+  "results": {
+    "Euler": {
+      "error": 1.1102230246251565e-16,
+      "tolerance": 1e-14,
+      "passed": true
+    },
+    "peak5": {
+      "error": 2.220446049250313e-16,
+      "tolerance": 2e-12,
+      "passed": true
+    },
+    "RMS5": {
+      "error": 0.0,
+      "tolerance": 2e-12,
+      "passed": true
+    },
+    "peak10": {
+      "error": 4.440892098500626e-16,
+      "tolerance": 2e-12,
+      "passed": true
+    },
+    "RMS10": {
+      "error": 0.0,
+      "tolerance": 2e-12,
+      "passed": true
+    },
+    "peak20": {
+      "error": 4.440892098500626e-16,
+      "tolerance": 2e-12,
+      "passed": true
+    },
+    "RMS20": {
+      "error": 0.0,
+      "tolerance": 2e-12,
+      "passed": true
+    },
+    "peak50": {
+      "error": 2.220446049250313e-16,
+      "tolerance": 2e-12,
+      "passed": true
+    },
+    "RMS50": {
+      "error": 0.0,
+      "tolerance": 2e-12,
+      "passed": true
+    },
+    "peak100": {
+      "error": 1.5543122344752192e-15,
+      "tolerance": 2e-12,
+      "passed": true
+    },
+    "RMS100": {
+      "error": 0.0,
+      "tolerance": 2e-12,
+      "passed": true
+    },
+    "peak500": {
+      "error": 4.440892098500626e-15,
+      "tolerance": 2e-12,
+      "passed": true
+    },
+    "RMS500": {
+      "error": 0.0,
+      "tolerance": 2e-12,
+      "passed": true
+    },
+    "peak1000": {
+      "error": 1.554312234475219e-14,
+      "tolerance": 2e-12,
+      "passed": true
+    },
+    "RMS1000": {
+      "error": 0.0,
+      "tolerance": 2e-12,
+      "passed": true
+    },
+    "odd and even coefficients": {
+      "error": 4.440892098500626e-16,
+      "tolerance": 1e-12,
+      "passed": true
+    },
+    "Gibbs": {
+      "error": 4.166667921801093e-08,
+      "tolerance": 3e-08,
+      "passed": false
+    },
+    "signed DFT": {
+      "error": 7.003345007881113e-14,
+      "tolerance": 1e-12,
+      "passed": true
+    },
+    "path RMS": {
+      "error": 1.1442398677868892e-16,
+      "tolerance": 1e-12,
+      "passed": true
+    },
+    "FFT normalization": {
+      "error": 1.1102230246251565e-16,
+      "tolerance": 1e-13,
+      "passed": true
+    },
+    "winding": {
+      "error": 3.356903790765486e-16,
+      "tolerance": 1e-12,
+      "passed": true
+    },
+    "convolution": {
+      "error": 2.220446049250313e-16,
+      "tolerance": 1e-10,
+      "passed": true
+    },
+    "inverse FFT2": {
+      "error": 4.482510297031475e-16,
+      "tolerance": 1e-13,
+      "passed": true
+    },
+    "Noema inverse FFT2": {
+      "error": 1.1879386363489175e-14,
+      "tolerance": 1e-11,
+      "passed": true
+    },
+    "conjugate symmetry": {
+      "error": 2.033691978340166e-12,
+      "tolerance": 1e-09,
+      "passed": true
+    },
+    "heat 0.0": {
+      "error": 6.139089236967266e-12,
+      "tolerance": 1e-09,
+      "passed": true
+    },
+    "heat 0.01": {
+      "error": 1.7053025658242404e-12,
+      "tolerance": 1e-09,
+      "passed": true
+    },
+    "heat 0.1": {
+      "error": 1.5347723092418164e-12,
+      "tolerance": 1e-09,
+      "passed": true
+    },
+    "heat 0.5": {
+      "error": 3.552713678800501e-15,
+      "tolerance": 1e-09,
+      "passed": true
+    },
+    "heat 2.0": {
+      "error": 3.469446951953614e-18,
+      "tolerance": 1e-09,
+      "passed": true
+    },
+    "energy growth": {
+      "error": 0.0,
+      "tolerance": 1e-14,
+      "passed": true
+    },
+    "rod endpoints": {
+      "error": 3.385344659676165e-16,
+      "tolerance": 1e-14,
+      "passed": true
+    }
+  },
+  "gibbs_limit": 0.08948987223608362,
+  "whale_rms": 5.3859493197793024e-05,
+  "frequency_signs": [
+    0,
+    18
+  ],
+  "heat": [
+    [
+      0.0,
+      0.9874118268610885,
+      0.056934648831598364,
+      883.6440004086066,
+      0.0
+    ],
+    [
+      0.01,
+      0.7055489088226523,
+      0.10917072640528278,
+      642.2352928946601,
+      0.0
+    ],
+    [
+      0.1,
+      0.2317616830914988,
+      0.22688635512309702,
+      246.815192314682,
+      0.0
+    ],
+    [
+      0.5,
+      0.08063956357234267,
+      0.08056458300977223,
+      26.220379503473,
+      0.0
+    ],
+    [
+      2.0,
+      0.0012769047803637783,
+      0.0012769027772350145,
+      0.0065765232565439535,
+      0.0
+    ]
+  ]
+}

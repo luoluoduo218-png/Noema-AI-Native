@@ -1,0 +1,9 @@
+{
+  "hardware": "Chip: Apple M6\n      Total Number of Cores: 12 (2 Super, 4 Performance, and 6 Efficiency)\n      Memory: 24 GB\n      Chipset Model: Apple M6\n      Total Number of Cores: 12\n      Metal Support: Metal 4",
+  "os": "ProductName:\t\tmacOS\nProductVersion:\t\t27.2.1\nBuildVersion:\t\t26B131",
+  "free": 49180565504,
+  "rust": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+  "ffmpeg": "ffmpeg version 9.0.2 Copyright (c) 2000-2026 the FFmpeg developers",
+  "noema": "local workspace 0.1.0 / pedagogy 2.3.0",
+  "python": "3.13.18"
+}

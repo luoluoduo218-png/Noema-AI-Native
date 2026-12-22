@@ -1,0 +1,120 @@
+1
+0 Start with a point of light. Imagine it circling the origin.
+6 The arrow from the center to the point always has length one.
+12 On the complex plane, the horizontal coordinate is real and the vertical one imaginary.
+18 The two projections turn one rotation into two back-and-forth motions.
+24 As time moves to the right, the blue projection traces a cosine wave.
+30 The teal projection traces a sine wave, a quarter cycle behind the cosine.
+36 Euler's formula writes both waves as one complex exponential.
+42 Change the sign of the angular velocity and the rotation reverses.
+48 Double the angular velocity and the arrow makes two turns in the time it took to make one.
+54 Frequency sets the spacing of the waves. Phase sets where they start.
+2
+0 Follow one sine wave through a full cycle.
+6 Add a wave with three times the frequency and one third the amplitude.
+12 The fifth and seventh harmonics follow the same pattern.
+18 The yellow line reads all four heights at the same position.
+24 Stack the signed heights tip to tail. The endpoint gives their sum.
+30 Add the heights at each position and the new wave begins to flatten on top.
+36 Multiply by four over pi to get a partial sum for a square wave.
+42 With only odd harmonics, the second half of each cycle mirrors the first across zero.
+48 As we add terms, the ripples on the plateaus grow finer.
+54 The root mean square error measures the difference over a whole cycle.
+60 The overall error keeps falling, yet peaks remain near the jumps.
+65 Zoom in on a jump. Where does the first peak go?
+3
+0 Move toward zero. The box on the left tracks the scale of the close-up.
+6 The square wave jumps from minus one to plus one, a change of two.
+12 Yellow marks the first peak. The red area lies above the target.
+19 Double the number of terms and the first peak moves halfway toward the jump.
+26 Watch the horizontal scale change as we zoom in.
+33 The peak moves closer to the jump, but its height barely changes.
+40 Divide the excess height by the full jump of two to get the relative overshoot.
+45 The overshoot approaches 8.949% of the jump. This is the Gibbs phenomenon.
+4
+0 One arrow rotating at constant speed traces a circle.
+7 Add a component rotating the other way and the circle becomes an ellipse.
+14 Place the center of each new circle at the tip of the previous arrow.
+21 Choose the speeds and radii carefully and even the points of a star emerge.
+28 The wings of a butterfly take more small corrections.
+35 Think of the whale's outline as a closed curve in the complex plane.
+41 Sample at equal distances along the curve so equal lengths carry equal weight.
+47 Multiply by a counter-rotating factor and take the average to find one coefficient.
+53 Its magnitude gives the radius. Its angle gives the initial phase.
+59 The sign sets the direction. The absolute frequency counts turns per trip around the curve.
+65 The constant term locates the drawing. We sort the other terms by decreasing radius.
+71 Large circles sketch the body. Smaller ones guide the pen around the tail.
+77 Each new group of terms removes some of the remaining squared error.
+83 Tight turns at the mouth and the flipper call for higher frequencies.
+89 Five hundred arrows are now rotating together.
+95 A thousand circles move at once. The tip of the last arrow is our pen.
+101 Follow the tip up close. Tiny circles fine-tune the bends in the curve.
+108 Pull back and all those rotations become a single line.
+114 Let the circles fade. The whale they drew remains.
+5
+0 How many rhythms are hidden in this one second of signal?
+6 Keep time on the horizontal axis and give frequency a dimension of its own.
+12 Separate the waves by frequency and each rhythm becomes visible.
+18 The waves make two, five and nine cycles per second, each with a different amplitude.
+24 Turn the view to see where the frequencies lie.
+30 The camera reveals the structure. We still need to calculate the amplitudes.
+36 Multiply each signal value by a factor rotating in the opposite direction.
+42 Average the complex values over one second to find the center of the winding.
+48 At two hertz the center moves well away from the origin.
+54 Sweep toward five hertz and the second component comes into focus.
+60 At nine hertz the cosine component pulls the center along the real axis.
+66 For a real sinusoid, double its positive-frequency magnitude to recover its amplitude.
+71 Observing just one second gives each frequency peak a visible width.
+6
+0 What new function can we make by sliding two shapes past each other?
+6 Keep the original triangle in view as we reflect a copy across the vertical axis.
+12 Slide the reflected triangle and watch where it overlaps the rectangle.
+18 Multiply the heights at each position to get the middle curve.
+24 The area under that product is the convolution at this shift.
+30 Each shift adds another point to the curve below.
+36 While the triangle fits entirely inside the rectangle, the area stays constant.
+42 Once the shapes separate, the area returns to zero.
+48 In the frequency domain, convolution becomes pointwise multiplication.
+54 Multiply the two magnitudes at each frequency to get the magnitude of the result.
+7
+0 Let brightness set the height of each pixel. The moon rises above the landscape.
+6 Rotate the surface to see the difference in brightness between the sky and the ridges.
+12 Even a landscape can start with simple plane waves.
+18 Turn the frequency vector and the stripes rotate with it.
+24 Higher frequencies pack the stripes closer together. Phase shifts slide them across the image.
+30 Add waves from different directions and new textures appear.
+36 The two-dimensional Fourier transform assigns a complex number to each frequency pair.
+42 Start at the center of the spectrum. Broad patches of light and shade appear first.
+48 Add higher frequencies and the trees and stars return.
+54 Shrink the low-pass disk and the ridges lose their fine detail.
+60 Keep only the frequencies outside the disk and sharp edges stand out.
+66 Change the radius. Watch the reconstruction and its error together.
+71 Swap phases between the landscape and the spiral. Which one supplies the shapes?
+77 Keep just one conjugate pair and a single set of stripes appears.
+8
+0 Fourier wanted to understand how heat moves through matter.
+6 Both ends of the rod stay at zero. Color and height show the temperature.
+12 Sharp temperature differences fade first. The entire rod then cools more slowly.
+18 Where the temperature curve bends downward, the temperature falls.
+24 Split the initial profile into sine waves. Each one vanishes at both ends.
+30 Each mode keeps its shape as its amplitude decays.
+36 The exponent contains the frequency squared. Twice the frequency means four times the decay rate.
+42 Fine ripples soon disappear while the slowest wave remains.
+48 Extend the rod into a square plate and hold all four edges at zero.
+54 Seen from above, three hot spots start at different temperatures.
+60 Raise the surface by temperature. White curves connect points at the same temperature.
+66 As heat spreads, the peaks fall and the valleys begin to warm.
+72 The colors below and the surface above come from the same temperature field.
+78 Curvature in both directions determines how fast the temperature changes.
+84 Add the squares of the two spatial frequencies to find each mode's decay rate.
+90 Separate peaks gradually merge into one broad mound.
+96 Even the slowest mode loses heat through the cold edges.
+102 Given enough time, the temperature of the entire plate approaches zero.
+9
+0 Rotation casts a shadow. Add the shadows and you get a wave.
+4 The same waves can approximate a square wave or draw a whale.
+9 Separate the frequencies and a complex rhythm becomes clear.
+13 Give the waves two directions and the moonlit ridges return.
+17 Let each mode decay at its own rate and the hot peaks subside.
+22 We are back to one arrow turning on the unit circle.
+26 Countless simple rotations can draw a complex world.
