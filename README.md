@@ -62,7 +62,7 @@ The latest Noema run produced an **11-minute, 1080p Fourier lesson** with 19,800
 |---|---:|---:|---:|
 | Model output tokens | **39,155** | 52,512 | 51,192 |
 | Uncached input tokens | **87,841** | 119,242 | 127,386 |
-| Total tokens |  | 6,709,881 | 9,089,461 |
+| Total tokens | 6,350,037 | 6,709,881 | 9,089,461 |
 | Full production turn | **17m 43s** | 21m 26s | 23m 08s |
 
 Compared with **Noema 0.1.0**, the new run used **13,357 fewer output tokens (25.44%)** and saved **3m 43s (17.35%)** in production.
