@@ -65,7 +65,7 @@ The latest Noema run produced an **11-minute, 1080p Fourier lesson** with 19,800
 | Total tokens | 6,350,037 | 6,709,881 | 9,089,461 |
 | Full production turn | **17m 43s** | 21m 26s | 23m 08s |
 
-Compared with **Noema 0.1.0**, the new run used **13,357 fewer output tokens (25.44%)** and saved **3m 43s (17.35%)** in production.
+The Noema 0.2.1 rerun used **6,350,037 total tokens**, down **359,844 (5.36%)** from Noema 0.1.0 and **2,739,424 (30.14%)** from Manim. The other Noema 0.2.1 figures in the table come from the first run, which used **25.44% fewer output tokens** and took **17.35% less time** than Noema 0.1.0.
 
 Noema 0.2.1 exported all nine chapters in **96.26 s** at **205.70 fps**. That took **17.20% less time** than the Noema 0.1.0 English re-export (116.25 s) and **71.80% less time** than the original Manim export (341.28 s).
 
