@@ -1,6 +1,6 @@
 use super::*;
 
-fn bbox_of_points(ps: &[Point], margin: f64) -> Rect {
+fn bbox_of_points<const N: usize>(ps: &[[f64; N]], margin: f64) -> Rect {
     if ps.is_empty() {
         return [0.; 4];
     }
@@ -21,14 +21,10 @@ fn bbox_of_points(ps: &[Point], margin: f64) -> Rect {
 }
 pub fn bounds(ir: &ResolvedScene, d: &Draw) -> Rect {
     match &d.shape {
-        Shape::Mesh { vertices, .. } | Shape::LitMesh { vertices, .. } => bbox_of_points(
-            &vertices.iter().map(|v| [v[0], v[1]]).collect::<Vec<_>>(),
-            0.,
-        ),
-        Shape::SurfaceCurve { points, width, .. } => bbox_of_points(
-            &points.iter().map(|v| [v[0], v[1]]).collect::<Vec<_>>(),
-            width / 2.,
-        ),
+        Shape::Mesh { vertices, .. }
+        | Shape::Grid { vertices, .. }
+        | Shape::LitMesh { vertices, .. } => bbox_of_points(vertices, 0.),
+        Shape::SurfaceCurve { points, width, .. } => bbox_of_points(points, width / 2.),
         Shape::Rect { rect, .. } => *rect,
         Shape::Circle { center, radius: r } => [center[0] - r, center[1] - r, 2. * r, 2. * r],
         Shape::Line { a, b, width } => bbox_of_points(&[*a, *b], width / 2.),

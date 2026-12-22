@@ -130,6 +130,7 @@ pub(crate) fn rebase(draw: &Draw, old: [f64; 3], new: [f64; 3]) -> Draw {
         Shape::Polyline { points, .. } => points.iter_mut().for_each(point),
         Shape::Circle { center, .. } | Shape::Asset { origin: center, .. } => point(center),
         Shape::Mesh { vertices, .. }
+        | Shape::Grid { vertices, .. }
         | Shape::LitMesh { vertices, .. }
         | Shape::SurfaceCurve {
             points: vertices, ..

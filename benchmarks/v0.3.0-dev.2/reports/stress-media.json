@@ -1,0 +1,1094 @@
+{
+  "A100-1.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "A100-2.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "A100-3.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "A1000-1.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "A1000-2.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "A1000-3.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "A2000-1.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "A2000-2.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "A2000-3.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "A500-1.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "A500-2.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "A500-3.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "A5000-1.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "A5000-2.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "A5000-3.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "B1000-1.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "B1000-2.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "B1000-3.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "B10000-1.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "B10000-2.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "B10000-3.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "B100000-1.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "B100000-2.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "B100000-3.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "B50000-1.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "B50000-2.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "B50000-3.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "C128-1.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "C128-2.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "C128-3.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "C256-1.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "C256-2.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "C256-3.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "C32-1.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "C32-2.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "C32-3.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "C512-1.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "C512-2.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "C512-3.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "C64-1.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "C64-2.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "C64-3.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "D1000-1.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "D1000-2.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "D1000-3.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "D10000-1.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "D10000-2.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "D10000-3.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "D100000-1.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "D100000-2.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "D100000-3.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "D50000-1.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "D50000-2.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "D50000-3.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "E1-1.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "E1-2.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "E1-3.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "E2-1.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "E2-2.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "E2-3.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "E3-1.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "E3-2.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "E3-3.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "F1024-1.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "F1024-2.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "F1024-3.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "F256-1.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "F256-2.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "F256-3.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "F512-1.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "F512-2.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "F512-3.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "G10-1.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "G10-2.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "G10-3.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "G100-1.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "G100-2.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "G100-3.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "G200-1.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "G200-2.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "G200-3.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "G50-1.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "G50-2.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  },
+  "G50-3.mp4": {
+    "frames": 300,
+    "width": 1920,
+    "height": 1080,
+    "time_scale": 15360,
+    "sample_runs": [
+      [
+        300,
+        256
+      ]
+    ],
+    "seconds": 5.0
+  }
+}

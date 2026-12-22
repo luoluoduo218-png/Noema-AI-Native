@@ -1,0 +1,351 @@
+1
+00:00:00,000 --> 00:00:06,667
+A point at unit distance traces a circle.
+
+2
+00:00:06,667 --> 00:00:13,333
+The gold radius turns through an angle measured in radians.
+
+3
+00:00:13,333 --> 00:00:20,000
+Drop a line to each axis. The two shadows are coordinates.
+
+4
+00:00:20,000 --> 00:00:26,667
+The horizontal coordinate writes a cosine wave.
+
+5
+00:00:26,667 --> 00:00:33,333
+The vertical coordinate follows a quarter turn later.
+
+6
+00:00:33,333 --> 00:00:40,000
+Euler's formula packs both coordinates into one number.
+
+7
+00:00:40,000 --> 00:00:46,667
+Reverse the sign of the speed and the point turns clockwise.
+
+8
+00:00:46,667 --> 00:00:53,333
+Twice the speed gives twice as many cycles.
+
+9
+00:00:53,333 --> 00:01:00,000
+Triple the speed. A phase offset changes where we start.
+
+10
+00:01:00,000 --> 00:01:07,778
+Read the height of the first wave at the moving line.
+
+11
+00:01:07,778 --> 00:01:15,556
+The third harmonic oscillates three times as fast at one third the height.
+
+12
+00:01:15,556 --> 00:01:23,333
+Add a fifth and a seventh. All four start at phase zero.
+
+13
+00:01:23,333 --> 00:01:31,111
+Stack the signed heights to find one point on the sum.
+
+14
+00:01:31,111 --> 00:01:38,889
+Scale by four over pi to approach a square wave.
+
+15
+00:01:38,889 --> 00:01:46,667
+Each new term adds a finer correction.
+
+16
+00:01:46,667 --> 00:01:54,444
+The dashed reference jumps between minus one and one.
+
+17
+00:01:54,444 --> 00:02:02,222
+The mean square error falls, yet the corners still ripple.
+
+18
+00:02:02,222 --> 00:02:10,000
+Watch the first crest beside the jump.
+
+19
+00:02:10,000 --> 00:02:18,333
+Follow the box as we zoom in on the jump.
+
+20
+00:02:18,333 --> 00:02:26,667
+The first peak lies exactly pi over twice N from zero.
+
+21
+00:02:26,667 --> 00:02:35,000
+Double the term count and that distance halves.
+
+22
+00:02:35,000 --> 00:02:43,333
+The red patch gets narrower in the original coordinates.
+
+23
+00:02:43,333 --> 00:02:51,667
+Compare the excess with the full jump of two units.
+
+24
+00:02:51,667 --> 00:03:00,000
+Even a thousand terms leave nearly nine percent of the jump.
+
+25
+00:03:00,000 --> 00:03:08,571
+One frequency draws a circle.
+
+26
+00:03:08,571 --> 00:03:17,143
+Two opposite turns stretch the circle into an ellipse.
+
+27
+00:03:17,143 --> 00:03:25,714
+A few more turns carve the notch of a heart.
+
+28
+00:03:25,714 --> 00:03:34,286
+Sharp corners need higher frequencies.
+
+29
+00:03:34,286 --> 00:03:42,857
+The same rule traces the wings of a butterfly.
+
+30
+00:03:42,857 --> 00:03:51,429
+Sample the whale at equal distances along its outline.
+
+31
+00:03:51,429 --> 00:04:00,000
+Each coefficient sets a radius and a starting angle.
+
+32
+00:04:00,000 --> 00:04:08,571
+The signed index sets the direction and the number of turns.
+
+33
+00:04:08,571 --> 00:04:17,143
+Keep the largest radii first. The constant term locates the center.
+
+34
+00:04:17,143 --> 00:04:25,714
+Small circles bring the flippers into focus.
+
+35
+00:04:25,714 --> 00:04:34,286
+The tip adds every rotating vector before leaving a mark.
+
+36
+00:04:34,286 --> 00:04:42,857
+Watch the tail sharpen as the missing energy falls.
+
+37
+00:04:42,857 --> 00:04:51,429
+At a thousand circles, follow the pen into the smallest motions.
+
+38
+00:04:51,429 --> 00:05:00,000
+Pull back to see one continuous line.
+
+39
+00:05:00,000 --> 00:05:07,500
+Three tones arrive as one changing voltage.
+
+40
+00:05:07,500 --> 00:05:15,000
+Separate the contributions along a frequency axis.
+
+41
+00:05:15,000 --> 00:05:22,500
+Look across the traces to see their different periods.
+
+42
+00:05:22,500 --> 00:05:30,000
+Each peak records the amplitude of one component.
+
+43
+00:05:30,000 --> 00:05:37,500
+A camera turn alone cannot measure a frequency.
+
+44
+00:05:37,500 --> 00:05:45,000
+Multiply the signal by a rotating complex number.
+
+45
+00:05:45,000 --> 00:05:52,500
+Average the wound curve over one second, weighting time equally.
+
+46
+00:05:52,500 --> 00:06:00,000
+At two hertz the mean moves away from the origin.
+
+47
+00:06:00,000 --> 00:06:07,500
+The five hertz sine leaves a smaller imaginary component.
+
+48
+00:06:07,500 --> 00:06:15,000
+The nine hertz cosine leaves a real component.
+
+49
+00:06:15,000 --> 00:06:22,500
+Start with a pulse and an asymmetric tent.
+
+50
+00:06:22,500 --> 00:06:30,000
+Reflect the tent in the vertical axis.
+
+51
+00:06:30,000 --> 00:06:37,500
+Slide the reflected tent left to find the start of the overlap.
+
+52
+00:06:37,500 --> 00:06:45,000
+Only the part inside the pulse survives multiplication.
+
+53
+00:06:45,000 --> 00:06:52,500
+The shaded area gives one value of the convolution.
+
+54
+00:06:52,500 --> 00:07:00,000
+As the overlap grows, the output rises.
+
+55
+00:07:00,000 --> 00:07:07,500
+As the tent leaves, the output returns to zero.
+
+56
+00:07:07,500 --> 00:07:15,000
+In frequency space the two transforms multiply point by point.
+
+57
+00:07:15,000 --> 00:07:22,083
+Each pixel is a sample of brightness.
+
+58
+00:07:22,083 --> 00:07:29,167
+Lift bright pixels to reveal a landscape of intensities.
+
+59
+00:07:29,167 --> 00:07:36,250
+A single frequency pair paints parallel bands.
+
+60
+00:07:36,250 --> 00:07:43,333
+Rotate the frequency vector and the bands turn with it.
+
+61
+00:07:43,333 --> 00:07:50,417
+Adding gratings creates a two-dimensional pattern.
+
+62
+00:07:50,417 --> 00:07:57,500
+The center of the spectrum holds the slow variations.
+
+63
+00:07:57,500 --> 00:08:04,583
+Open the aperture to bring back fine texture.
+
+64
+00:08:04,583 --> 00:08:11,667
+A small low-pass disk leaves the mountains soft.
+
+65
+00:08:11,667 --> 00:08:18,750
+Remove the center instead and edges stand out against gray.
+
+66
+00:08:18,750 --> 00:08:25,833
+Now vary the cutoff and watch the reconstruction error.
+
+67
+00:08:25,833 --> 00:08:32,917
+Swap phases between the moon and the pinwheel. Which shape survives?
+
+68
+00:08:32,917 --> 00:08:40,000
+A conjugate pair alone gives one real grating.
+
+69
+00:08:40,000 --> 00:08:48,462
+Hold the ends of a rod at zero temperature.
+
+70
+00:08:48,462 --> 00:08:56,923
+The height above each point gives its temperature.
+
+71
+00:08:56,923 --> 00:09:05,385
+Separate the initial profile into standing sine waves.
+
+72
+00:09:05,385 --> 00:09:13,846
+Each wave keeps its shape as its amplitude shrinks.
+
+73
+00:09:13,846 --> 00:09:22,308
+The decay rate grows with the square of the mode number.
+
+74
+00:09:22,308 --> 00:09:30,769
+Narrow peaks smooth out first. The broad wave lasts longest.
+
+75
+00:09:30,769 --> 00:09:39,231
+Extend the rod to a square with four cold edges.
+
+76
+00:09:39,231 --> 00:09:47,692
+Lift the temperature map into a surface.
+
+77
+00:09:47,692 --> 00:09:56,154
+Closed contours connect points at equal temperature.
+
+78
+00:09:56,154 --> 00:10:04,615
+Watch the two warm regions spread toward one another.
+
+79
+00:10:04,615 --> 00:10:13,077
+Each spatial direction contributes to the decay rate.
+
+80
+00:10:13,077 --> 00:10:21,538
+High frequencies vanish first in both directions.
+
+81
+00:10:21,538 --> 00:10:30,000
+Only the slowest mode remains before the plate cools.
+
+82
+00:10:30,000 --> 00:10:34,286
+One turning point writes a wave.
+
+83
+00:10:34,286 --> 00:10:38,571
+Add waves to build an edge.
+
+84
+00:10:38,571 --> 00:10:42,857
+Let the tip of the sum draw a whale.
+
+85
+00:10:42,857 --> 00:10:47,143
+Separate a signal into tones.
+
+86
+00:10:47,143 --> 00:10:51,429
+Patterns of light have frequencies too.
+
+87
+00:10:51,429 --> 00:10:55,714
+Heat erases the finest patterns first.
+
+88
+00:10:55,714 --> 00:11:00,000
+Countless simple rotations can describe a complex world.

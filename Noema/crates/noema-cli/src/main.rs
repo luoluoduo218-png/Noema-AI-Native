@@ -114,7 +114,10 @@ enum Commands {
         /// Omit the on-screen explanation from the exported movie.
         #[arg(long)]
         no_captions: bool,
-        /// Save resolved media and sampling settings as JSON.
+        /// MiB for in-flight RGBA buffers, excluding the external encoder.
+        #[arg(long)]
+        render_budget_mib: Option<usize>,
+        /// Save resolved media, sampling settings and stream timings as JSON.
         #[arg(long)]
         manifest: Option<PathBuf>,
     },
@@ -413,6 +416,7 @@ fn run(cmd: Commands) -> Result<bool> {
             profile,
             audio,
             no_captions,
+            render_budget_mib,
             manifest,
         } => {
             if manifest
@@ -440,9 +444,14 @@ fn run(cmd: Commands) -> Result<bool> {
                 Profile::Prores => ProRes,
             };
             let clock = FrameClock::new(ir.duration, fps).map_err(fail)?;
-            noema_render::video(&ir, w, h, fps, &p, audio.as_deref(), profile).map_err(fail)?;
+            let cfg = noema_render::StreamConfig::default()
+                .with_budget_mib(render_budget_mib)
+                .map_err(fail)?;
+            let stream =
+                noema_render::video_with_config(&ir, w, h, fps, &p, audio.as_deref(), profile, cfg)
+                    .map_err(fail)?;
             output(
-                &json!({"scene_hash":ir.content_hash,"fps":fps,"frames":clock.frames,"width":w,"height":h,"scene_duration":ir.duration,"encoded_duration":clock.frames as f64 / f64::from(fps),"captions_enabled":!no_captions}),
+                &json!({"scene_hash":ir.content_hash,"fps":fps,"frames":clock.frames,"width":w,"height":h,"scene_duration":ir.duration,"encoded_duration":clock.frames as f64 / f64::from(fps),"captions_enabled":!no_captions,"stream":stream.json()}),
                 manifest.as_deref(),
             )?;
         }

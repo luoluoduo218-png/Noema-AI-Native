@@ -4,6 +4,7 @@ use tiny_skia::{Pixmap, PixmapRef, Transform};
 
 #[derive(Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "lowercase")]
+#[schemars(inline)]
 enum Selection {
     Auto,
     Transitions,
@@ -15,15 +16,15 @@ enum Selection {
 #[serde(deny_unknown_fields)]
 pub(super) struct Board {
     pub scene_id: String,
-    /// Auto shows a representative frame per beat. Risks checks layout and zooms into findings.
+    /// auto per beat, risks for layout.
     selection: Option<Selection>,
-    /// Explicit scene times instead of automatic selection (up to 64).
+    /// Up to 64 scene times.
     times: Option<Vec<f64>>,
-    /// Two geometric entity IDs for sampled visible contact, not proof of intersection.
+    /// Two IDs for sampled contact.
     pair: Option<[String; 2]>,
-    /// Columns from 1 to 4. Defaults to 3.
+    /// 1–4, default 3.
     columns: Option<u32>,
-    /// Zero-based start in the list of events. At most 12 thumbnails per page.
+    /// Zero-based, 12 per page.
     offset: Option<usize>,
 }
 struct Tile {

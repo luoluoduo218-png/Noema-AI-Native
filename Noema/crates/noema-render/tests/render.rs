@@ -329,3 +329,68 @@ fn hold_elision_preserves_every_decoded_sample_and_caption_boundary() {
     };
     assert!(run(false) == run(true), "decoded samples differed");
 }
+
+#[test]
+fn rectangular_surface_grid_matches_depth_tested_explicit_topology() {
+    let mut a = scene();
+    let vertices = vec![
+        [0., 0., 1.],
+        [16., 0., 2.],
+        [32., 0., 0.],
+        [0., 32., 0.],
+        [16., 32., 1.],
+        [32., 32., 0.],
+    ];
+    let vertex_colors = vec![
+        [80, 20, 150],
+        [110, 200, 190],
+        [70, 20, 120],
+        [250, 80, 0],
+        [0, 80, 255],
+        [50, 120, 10],
+    ];
+    let normals = vec![[0., 0., -1.]; 6];
+    let mesh = Shape::LitMesh {
+        vertices: vertices.clone(),
+        normals: normals.clone(),
+        vertex_colors: vertex_colors.clone(),
+        faces: vec![[0, 1, 3], [1, 4, 3], [1, 2, 4], [2, 5, 4]],
+    };
+    let grid = Shape::Grid {
+        size: [3, 2],
+        vertices,
+        normals,
+        vertex_colors,
+    };
+    a.tracks
+        .push(track(draw("first", 0, triangle(0.75), [255, 0, 0, 255])));
+    let mut b = a.clone();
+    a.tracks.push(track(draw("field", 1, mesh, [255; 4])));
+    b.tracks.push(track(draw("field", 1, grid, [255; 4])));
+    for t in [0., 0.5, 1.] {
+        assert_eq!(rgba(&a, t, 32, 32).unwrap(), rgba(&b, t, 32, 32).unwrap());
+    }
+    let Shape::Grid { size, .. } = &mut b.tracks[1].keys[0].draw.shape else {
+        unreachable!()
+    };
+    *size = [3, 3];
+    assert!(rgba(&b, 0., 32, 32).is_err());
+}
+
+#[test]
+fn grid_builder_derives_finite_camera_normals_and_validates_attributes() {
+    let v: Vec<_> = (0..6)
+        .map(|k| [(k % 3) as f64, (k / 3) as f64, 0.])
+        .collect();
+    assert!(Shape::lit_grid([2, 2], v.clone(), vec![]).is_err());
+    assert!(Shape::lit_grid([3, 2], v.clone(), vec![[255; 3]; 4]).is_err());
+    let Shape::Grid { normals, .. } = Shape::lit_grid([3, 2], v, Vec::new()).unwrap() else {
+        unreachable!()
+    };
+    assert_eq!(normals, vec![[0., 0., -1.]; 6]);
+    let Shape::Grid { normals, .. } = Shape::lit_grid([2, 2], vec![[42.; 3]; 4], vec![]).unwrap()
+    else {
+        unreachable!()
+    };
+    assert!(normals.iter().flatten().all(|x| x.is_finite()));
+}

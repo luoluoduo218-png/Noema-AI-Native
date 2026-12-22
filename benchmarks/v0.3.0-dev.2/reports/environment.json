@@ -1,0 +1,7 @@
+{
+ "platform":"macOS 27.3 (26C62)", "hardware":"Apple M6", "logical_cpus":12, "gpu_cores":12, "unified_memory_bytes":25769803776,
+ "initial_available_GiB":57, "noema":"0.3.0-dev.2", "rust":"1.100.0", "python":"3.12.16", "ffmpeg":"9.0",
+ "render":"Noema CpuRenderer", "codec":"libx264 fast CRF 16 yuv420p BT.709", "resolution":[1920,1080], "fps":30, "stress_fps":60,
+ "workers":6,"stream_budget_MiB":1024,"scratch_per_worker_MiB":128,"timeout_s":180,"chapter_timeout_s":1800,
+ "actual_tokens":"N/A","actual_Codex_quota":"N/A","model_compute":"N/A","GPU_utilization":"N/A","energy":"N/A","process_unified_memory":"N/A"
+}

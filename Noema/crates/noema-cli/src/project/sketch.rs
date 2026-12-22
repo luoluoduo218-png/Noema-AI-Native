@@ -29,7 +29,7 @@ fn invalid(message: impl ToString) -> Diagnostic {
     Diagnostic::error("E_SKETCH", "Sketch", message.to_string())
 }
 
-fn expression(text: &str) -> Result<Expr> {
+pub(super) fn expression(text: &str) -> Result<Expr> {
     if text.len() > 256 || text.chars().filter(|c| "+-*/^(".contains(*c)).count() > 64 {
         return Err(invalid(
             "use a plot expression up to 256 bytes and 64 operations",

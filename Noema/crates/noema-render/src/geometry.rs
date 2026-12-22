@@ -47,9 +47,10 @@ pub fn paths<P>(
 ) -> Result<(), String> {
     let mut p = BezPath::new();
     let width = match &d.shape {
-        Shape::Mesh { .. } | Shape::LitMesh { .. } | Shape::SurfaceCurve { .. } => {
-            return Err("shape needs depth-tested rasterization".into())
-        }
+        Shape::Mesh { .. }
+        | Shape::Grid { .. }
+        | Shape::LitMesh { .. }
+        | Shape::SurfaceCurve { .. } => return Err("shape needs depth-tested rasterization".into()),
         Shape::Line { a, b, width } => {
             p.move_to(pt(*a));
             p.line_to(pt(*b));

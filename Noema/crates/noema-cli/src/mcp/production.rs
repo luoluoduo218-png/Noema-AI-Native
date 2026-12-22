@@ -9,17 +9,17 @@ use std::time::{Duration, Instant};
 #[derive(Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Build {
-    /// Project JSON, e.g. {sketch:{plot:"x^2",sweep:[0,2],expect:4}}. See guide topic production.
+    /// Guide topic author. Example {plot:"x^2",sweep:[0,2],expect:4}.
     project: Option<Json>,
-    /// Reuse a persisted project instead of transmitting the source.
+    /// Reuse saved project.
     job_id: Option<String>,
-    /// Single DSL lesson.
+    /// Inline DSL.
     source: Option<String>,
-    /// A .noema or .noema.json project under --root.
+    /// Rooted .noema or .noema.json.
     path: Option<PathBuf>,
-    /// Evidence plan for single DSL source/path.
+    /// Plan object or true for sibling .plan.json.
     plan: Option<Json>,
-    /// Rooted .plan.json for one DSL lesson.
+    /// Rooted .plan.json.
     plan_path: Option<PathBuf>,
     video: Option<bool>,
     width: Option<u32>,
@@ -29,6 +29,7 @@ pub(super) struct Build {
 }
 #[derive(Deserialize, schemars::JsonSchema, Clone, Copy, Default, PartialEq)]
 #[serde(rename_all = "lowercase")]
+#[schemars(inline)]
 enum Detail {
     #[default]
     Minimal,
@@ -42,11 +43,13 @@ enum Detail {
 #[serde(deny_unknown_fields)]
 pub(super) struct Patch {
     job_id: String,
-    /// Stable chapter id.
-    chapter: String,
-    /// Supply a new chapter object with the same id, or a unique find/replace in its DSL.
+    /// Default lesson.
+    chapter: Option<String>,
+    /// Map chapter ids to fields or [[find,replace],...].
+    changes: Option<Json>,
+    /// Entire chapter, same id.
     replacement: Option<Json>,
-    /// Update sketch or native fields. Keeps existing expectations.
+    /// Fields for sketch or component.
     set: Option<Json>,
     find: Option<String>,
     replace: Option<String>,
@@ -67,10 +70,12 @@ enum Action {
 #[derive(Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Status {
-    /// Omit only for action=list to recover recent IDs.
+    /// Required unless listing.
     job_id: Option<String>,
     action: Option<Action>,
-    /// Block locally up to 120 seconds, return on a terminal state.
+    /// Focus on checks or error.
+    chapter: Option<String>,
+    /// Up to 120 s.
     wait_seconds: Option<u32>,
     detail: Option<Detail>,
 }
@@ -78,9 +83,9 @@ pub(super) struct Status {
 #[serde(deny_unknown_fields)]
 pub(super) struct Review {
     job_id: String,
-    /// Optional chapter id for a dedicated strip of sampled frames.
+    /// One chapter strip.
     chapter: Option<String>,
-    /// Chapter offset, at most 12 chapters per page.
+    /// 12 per page.
     offset: Option<usize>,
     detail: Option<Detail>,
 }
@@ -134,6 +139,11 @@ fn input(local: &Local, b: Build, background: bool) -> EngineResult<Project> {
             project::read_json(&p)?
         }
     } else {
+        let sibling = if b.plan == Some(Json::Bool(true)) {
+            Some(project::author::sibling(b.path.as_deref())?)
+        } else {
+            None
+        };
         let source = local.source(Compile {
             source: b.source,
             path: b.path,
@@ -142,7 +152,7 @@ fn input(local: &Local, b: Build, background: bool) -> EngineResult<Project> {
             mode: None,
         })?;
         let mut c = json!({"id":"lesson","source":source});
-        if let Some(path) = b.plan_path {
+        if let Some(path) = b.plan_path.or(sibling) {
             c["plan_path"] = json!(path)
         } else if let Some(plan) = b.plan {
             c["plan"] = plan
@@ -240,14 +250,21 @@ fn brief(s: &Json, level: Detail) -> Json {
     if let Some(warnings) = s["warnings"].as_array().filter(|a| !a.is_empty()) {
         v["warnings"] = json!(warnings)
     }
-    if level == Detail::Compact {
+    if matches!(level, Detail::Compact | Detail::Minimal) {
+        if let Some(error) = v.get_mut("error").and_then(Json::as_object_mut) {
+            error.retain(|_, x| {
+                !x.is_null()
+                    && !x.as_array().is_some_and(Vec::is_empty)
+                    && !x.as_object().is_some_and(serde_json::Map::is_empty)
+            });
+        }
         if v["status"] == "done" {
             let fields = v.as_object_mut().unwrap();
             fields.remove("completed");
             if s["total"] == 1 {
                 fields.remove("total");
             }
-            if s["reused"] == 0 {
+            if level == Detail::Compact && s["reused"] == 0 {
                 fields.remove("reused");
             }
         }
@@ -423,53 +440,48 @@ pub(super) fn build(local: &Local, b: Build, bg: bool) -> EngineResult<Reply> {
 pub(super) fn patch(local: &Local, b: Patch) -> EngineResult<Reply> {
     let dir = project::job(root(local)?, &b.job_id)?;
     let mut raw = project::read_json(&dir.join("project.json"))?;
-    let item = raw["chapters"]
+    let chapters = raw["chapters"]
         .as_array_mut()
-        .and_then(|v| v.iter_mut().find(|c| c["id"] == b.chapter))
-        .ok_or_else(|| invalid("unknown chapter"))?;
-    match (b.replacement, b.find, b.replace, b.set) {
-        (None, None, None, Some(Json::Object(fields))) if !fields.is_empty() => {
-            let sketch = item["sketch"].is_object();
-            if !sketch && !item["component"].is_object() {
-                return Err(invalid(
-                    "set requires a sketch or component; use find and replace for DSL",
-                ));
-            }
-            for (key, value) in fields {
-                if sketch {
-                    if key == "expect"
-                        && !item["sketch"]["expect"].is_null()
-                        && value != item["sketch"]["expect"]
-                    {
-                        return Err(invalid("set cannot replace an existing expected value"));
-                    }
-                    item["sketch"][key] = value;
-                    continue;
-                }
-                match key.as_str() {
-                    "title" | "caption" | "label" | "seconds" => item[key] = value,
-                    "kind" => return Err(invalid("set cannot change component type")),
-                    _ if item["component"].get(&key).is_some() => item["component"][key] = value,
-                    _ => return Err(invalid("unknown component field")),
-                }
+        .ok_or_else(|| invalid("invalid project snapshot"))?;
+    let edit = |id: &str, change: Json, chapters: &mut [Json]| -> EngineResult<()> {
+        let item = chapters
+            .iter_mut()
+            .find(|c| c["id"] == id)
+            .ok_or_else(|| invalid(format!("unknown chapter {id}")))?;
+        project::author::apply(item, change).map_err(|e| invalid(format!("{id}: {}", e.message)))
+    };
+    // All operations modify a private copy. Only start() below creates a
+    // child, after resolving every edit and validating the complete manifest.
+    match (b.changes, b.replacement, b.find, b.replace, b.set) {
+        (Some(Json::Object(edits)), None, None, None, None)
+            if b.chapter.is_none() && !edits.is_empty() =>
+        {
+            for (id, change) in edits {
+                edit(&id, change, chapters)?
             }
         }
-        (Some(new), None, None, None) if new["id"] == b.chapter => *item = new,
-        (None, Some(find), Some(replace), None) => {
-            let source = item["source"]
-                .as_str()
-                .ok_or_else(|| invalid("use set to edit a sketch or native chapter"))?;
-            if find.is_empty()
-                || source.find(&find).is_none()
-                || source.find(&find) != source.rfind(&find)
-            {
-                return Err(invalid("find must match exactly once"));
+        (None, None, None, None, Some(change)) => {
+            edit(b.chapter.as_deref().unwrap_or("lesson"), change, chapters)?
+        }
+        (None, None, Some(find), Some(replace), None) => edit(
+            b.chapter.as_deref().unwrap_or("lesson"),
+            json!([[find, replace]]),
+            chapters,
+        )?,
+        (None, Some(new), None, None, None) => {
+            let id = b.chapter.as_deref().unwrap_or("lesson");
+            if new["id"] != id {
+                return Err(invalid("replacement must keep chapter id"));
             }
-            item["source"] = json!(source.replacen(&find, &replace, 1));
+            let item = chapters
+                .iter_mut()
+                .find(|c| c["id"] == id)
+                .ok_or_else(|| invalid("unknown chapter"))?;
+            *item = new;
         }
         _ => {
             return Err(invalid(
-                "supply set, replacement with the same id, or unique find and replace",
+                "use changes alone or one chapter with set, replacement or find and replace",
             ))
         }
     }
@@ -493,9 +505,71 @@ pub(super) fn review(local: &Local, b: Review) -> EngineResult<Reply> {
         b.chapter.as_deref(),
     )
 }
+/// Focused reads never trigger a render or deserialize full evidence traces.
+fn chapter_brief(dir: &Path, id: &str) -> EngineResult<Reply> {
+    let state = project::state(dir)?;
+    let item = state["chapters"]
+        .as_array()
+        .and_then(|list| list.iter().find(|r| r["id"] == id));
+    let mut chapter = json!({"id":id});
+    if let Some(row) = item {
+        for key in ["frames", "duration", "reused", "reused_video"] {
+            if !row[key].is_null() && row[key] != false {
+                chapter[key] = row[key].clone()
+            }
+        }
+        let verification = &row["verification"];
+        for key in ["math", "layout", "samples", "repair"] {
+            if !verification[key].is_null() {
+                chapter[key] = verification[key].clone()
+            }
+        }
+        if let Some(checks) = verification["checks"].as_array() {
+            chapter["checks"] = json!(checks.len());
+        }
+        if !row["error"].is_null() {
+            chapter["error"] =
+                brief(&json!({"error":row["error"]}), Detail::Minimal)["error"].clone();
+        }
+    } else {
+        let project = project::read_json(&dir.join("project.json"))?;
+        if !project["chapters"]
+            .as_array()
+            .is_some_and(|v| v.iter().any(|c| c["id"] == id))
+        {
+            return Err(invalid("unknown chapter"));
+        }
+        chapter["checked"] = json!(false);
+    }
+    let mut output = json!({"status":state["status"],"chapter":chapter});
+    for key in ["unverified", "warnings"] {
+        if !state[key].is_null() {
+            output[key] = state[key].clone()
+        }
+    }
+    if state["status"] == "failed" {
+        let summary = brief(&state, Detail::Minimal);
+        if summary["failed_chapter"] != id {
+            output["failed_chapter"] = summary["failed_chapter"].clone();
+            output["error"] = summary["error"].clone();
+        }
+        Ok(Reply::structured_error(output))
+    } else {
+        Ok(Reply::structured(output))
+    }
+}
 pub(super) fn status(local: &Local, b: Status) -> EngineResult<Reply> {
     let root = root(local)?;
     let action = b.action.unwrap_or_default();
+    if b.chapter.is_some()
+        && (!matches!(action, Action::Read)
+            || matches!(
+                b.detail,
+                Some(Detail::Full | Detail::Review | Detail::Diagnostic)
+            ))
+    {
+        return Err(invalid("chapter selects a brief read only"));
+    }
     if matches!(action, Action::List) {
         let mut recent = fs::read_dir(root)
             .map_err(io_error)?
@@ -570,6 +644,9 @@ pub(super) fn status(local: &Local, b: Status) -> EngineResult<Reply> {
         )
     {
         std::thread::sleep(Duration::from_millis(150))
+    }
+    if let Some(id) = b.chapter {
+        return chapter_brief(&dir, &id);
     }
     response(&dir, b.detail.unwrap_or_default(), 0, None)
 }

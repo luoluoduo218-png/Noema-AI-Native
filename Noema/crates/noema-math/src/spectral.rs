@@ -74,27 +74,133 @@ pub fn fft(z: &mut [C], inverse: bool) -> Result<(), String> {
     }
     Ok(())
 }
+/// Immutable radix-2 plan. Tables are shared by all rows or columns of
+/// a frame and can be reused concurrently by independent frame workers.
+pub struct Fft2Plan {
+    rows: Axis,
+    columns: Option<Axis>,
+}
+struct Axis {
+    len: usize,
+    inverse: bool,
+    swaps: Vec<(usize, usize)>,
+    roots: Vec<C>,
+}
+impl Axis {
+    fn new(len: usize, inverse: bool) -> Result<Self, String> {
+        let mut swaps = Vec::new();
+        let mut roots = Vec::new();
+        roots
+            .try_reserve_exact(len - 1)
+            .map_err(|e| e.to_string())?;
+        swaps
+            .try_reserve_exact(len / 2)
+            .map_err(|e| e.to_string())?;
+        if len > 1 {
+            for i in 0..len {
+                let j = i.reverse_bits() >> (usize::BITS - len.trailing_zeros());
+                if i < j {
+                    swaps.push((i, j))
+                }
+            }
+        }
+        for level in 1..=len.trailing_zeros() {
+            let m = 1usize << level;
+            let delta = C::cis(if inverse { TAU } else { -TAU } / m as f64);
+            let mut w = C::cis(0.);
+            for _ in 0..m / 2 {
+                roots.push(w);
+                w = w * delta;
+            }
+        }
+        Ok(Self {
+            len,
+            inverse,
+            swaps,
+            roots,
+        })
+    }
+    fn run(&self, z: &mut [C]) {
+        for &(i, j) in &self.swaps {
+            z.swap(i, j)
+        }
+        for level in 1..=self.len.trailing_zeros() {
+            let m = 1usize << level;
+            let roots = &self.roots[m / 2 - 1..m - 1];
+            for block in z.chunks_exact_mut(m) {
+                let (a, b) = block.split_at_mut(m / 2);
+                for ((l, r), &w) in a.iter_mut().zip(b).zip(roots) {
+                    let v = *r * w;
+                    *r = *l + v.scale(-1.);
+                    *l = *l + v;
+                }
+            }
+        }
+        if self.inverse {
+            let k = 1. / self.len as f64;
+            for v in z {
+                *v = v.scale(k)
+            }
+        }
+    }
+}
+impl Fft2Plan {
+    pub fn new([w, h]: [usize; 2], inverse: bool) -> Result<Self, String> {
+        if !w.is_power_of_two()
+            || !h.is_power_of_two()
+            || w.checked_mul(h)
+                .is_none_or(|n| n > isize::MAX as usize / size_of::<C>())
+        {
+            return Err("expected rectangular dyadic image".into());
+        }
+        Ok(Self {
+            rows: Axis::new(w, inverse)?,
+            columns: if w == h {
+                None
+            } else {
+                Some(Axis::new(h, inverse)?)
+            },
+        })
+    }
+    pub fn apply(&self, z: &mut [C]) -> Result<(), String> {
+        let cols = self.columns.as_ref().unwrap_or(&self.rows);
+        let (w, h) = (self.rows.len, cols.len);
+        if z.len() != w * h || z.iter().any(|v| !v.re.is_finite() || !v.im.is_finite()) {
+            return Err("expected finite samples matching the transform dimensions".into());
+        }
+        for row in z.chunks_exact_mut(w) {
+            self.rows.run(row)
+        }
+        // Gather adjacent columns in strips for locality. Scratch stays
+        // private to the caller, even when a plan is shared across threads.
+        let strip = w.min(8);
+        let mut tmp = vec![C { re: 0., im: 0. }; strip * h];
+        for x in (0..w).step_by(strip) {
+            for (y, row) in z.chunks_exact(w).enumerate() {
+                for k in 0..strip {
+                    tmp[k * h + y] = row[x + k]
+                }
+            }
+            for col in tmp.chunks_exact_mut(h) {
+                if col.iter().any(|v| !v.re.is_finite() || !v.im.is_finite()) {
+                    return Err("nonfinite intermediate FFT values".into());
+                }
+                cols.run(col)
+            }
+            for (y, row) in z.chunks_exact_mut(w).enumerate() {
+                for k in 0..strip {
+                    row[x + k] = tmp[k * h + y]
+                }
+            }
+        }
+        Ok(())
+    }
+}
 pub fn fft2(z: &mut [C], width: usize, inverse: bool) -> Result<(), String> {
-    if !width.is_power_of_two()
-        || !z.len().is_multiple_of(width)
-        || !(z.len() / width).is_power_of_two()
-    {
+    if width == 0 || !z.len().is_multiple_of(width) {
         return Err("expected rectangular dyadic image".into());
     }
-    for row in z.chunks_exact_mut(width) {
-        fft(row, inverse)?
-    }
-    let mut col = vec![C::cis(0.); z.len() / width];
-    for x in 0..width {
-        for (j, r) in z.chunks_exact(width).enumerate() {
-            col[j] = r[x]
-        }
-        fft(&mut col, inverse)?;
-        for (j, r) in z.chunks_exact_mut(width).enumerate() {
-            r[x] = col[j]
-        }
-    }
-    Ok(())
+    Fft2Plan::new([width, z.len() / width], inverse)?.apply(z)
 }
 pub fn frequency(k: usize, n: usize) -> i64 {
     if k <= n.saturating_sub(1) / 2 {

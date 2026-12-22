@@ -1,0 +1,23 @@
+{
+  "frames": 19800,
+  "fps": 30,
+  "duration_s": 660.0,
+  "continuous": true,
+  "adjacent_equal": [],
+  "bytes": 116204653,
+  "sha256": "b8fdb4ec8396e86598803c12060be228d6f63fab8bcb564574d71af3d16aea52",
+  "black": [
+    "[Parsed_blackdetect_0 @ 0x13c61a5b0] black_start:0 black_end:1.2 black_duration:1.2",
+    "[Parsed_blackdetect_0 @ 0x13c61a5b0] black_start:1.233333 black_end:1.3 black_duration:0.0666667",
+    "[Parsed_blackdetect_0 @ 0x13c61a5b0] black_start:180 black_end:188.6 black_duration:8.6",
+    "[Parsed_blackdetect_0 @ 0x13c61a5b0] black_start:630 black_end:630.133333 black_duration:0.133333",
+    "[Parsed_blackdetect_0 @ 0x13c61a5b0] black_start:634.2 black_end:634.433333 black_duration:0.233333",
+    "[Parsed_blackdetect_0 @ 0x13c61a5b0] black_start:638.466667 black_end:638.7 black_duration:0.233333",
+    "[Parsed_blackdetect_0 @ 0x13c61a5b0] black_start:642.333333 black_end:642.966667 black_duration:0.633333",
+    "[Parsed_blackdetect_0 @ 0x13c61a5b0] black_start:647.066667 black_end:647.233333 black_duration:0.166667",
+    "[Parsed_blackdetect_0 @ 0x13c61a5b0] black_start:651.366667 black_end:651.5 black_duration:0.133333",
+    "[Parsed_blackdetect_0 @ 0x13c61a5b0] black_start:655.666667 black_end:655.833333 black_duration:0.166667",
+    "[Parsed_blackdetect_0 @ 0x13c61a5b0] black_start:659.4 black_end:659.966667 black_duration:0.566667"
+  ],
+  "delivery_and_review_s": 107.68925241602119
+}

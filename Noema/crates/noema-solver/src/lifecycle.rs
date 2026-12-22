@@ -116,6 +116,7 @@ fn points(shape: &mut Shape, mut visit: impl FnMut(&mut Point)) {
         }
         Shape::Polyline { points, .. } => points.iter_mut().for_each(visit),
         Shape::Mesh { vertices, .. }
+        | Shape::Grid { vertices, .. }
         | Shape::LitMesh { vertices, .. }
         | Shape::SurfaceCurve {
             points: vertices, ..

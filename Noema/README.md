@@ -1,6 +1,6 @@
 # Noema
 
-This directory contains the complete Rust workspace, CLI, MCP server, browser player, fonts and example lessons. The [Fourier benchmark](../BENCHMARK.md) uses a separate snapshot of four libraries so that its measured implementation stays reproducible.
+This directory contains the complete Rust workspace, CLI, MCP server, browser player, fonts and example lessons. The [Fourier benchmark](../benchmarks/v0.3.0-dev.2/) links directly to this workspace. Try [multi-chapter authoring](docs/authoring.md) with Noema 0.3.0-dev.2.
 
 ## Compile a lesson
 
@@ -41,7 +41,7 @@ To change the lesson, edit the source and recompile the JSON, or pass the .noema
 
 ## Connect an AI agent
 
-For v0.2, add `--compact` immediately after `mcp` in the configuration below to expose only `make`, `edit` and `inspect`. Create the output directory first. Try `make` with `{"example":"secant"}` to run a checked lesson, or add `"video":true` to render it. See [compact setup, repair limits and benchmarks](docs/v0.2.md).
+Add `--compact` immediately after `mcp` in the configuration below to expose only `make`, `edit` and `inspect`. Create the output directory first. Try `make` with `{"example":"secant"}` to run a checked lesson, or add `"video":true` to render it. See [compact setup, repair limits and benchmarks](docs/v0.2.md).
 
 For a custom curve, send `{"sketch":{"plot":"x^2","sweep":[0,2],"expect":4},"video":true}` to `make`. Noema saves a video, editable source and a verification plan. See [sketches and first-render measurements](docs/v0.2.1.md).
 

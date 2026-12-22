@@ -8,18 +8,20 @@ Noema is a Rust engine for creating mathematical animations with code or an AI a
 
 Download the HTML file and open it locally. Drag the timeline to **5.7 seconds**. The two points look almost identical, but the secant slope is still **1.01** and the tangent slope is **1.00**. Pause and open **Frame readings** to inspect the values.
 
+## Noema 0.3.0-dev.2
+
+[Build the development version](#build-from-source) to define a surface with a formula, reuse a chapter with different parameters, or revise several chapters in one request. The CPU renderer now streams frames in order under a memory budget and supports image layers, point batches and lit grids. [Try the authoring examples](Noema/docs/authoring.md).
+
 ## Download Noema
 
-| Platform | Download v0.2.1 | Double-click after unzipping |
+The [prebuilt packages](https://github.com/luoluoduo218-png/Noema-AI-Native/releases/latest) are from the previous release. The Fourier benchmark below uses the development source.
+
+| Platform | Prebuilt package | Double-click after unzipping |
 |---|---|---|
 | Windows x64 · Intel or AMD | [Windows preview](https://github.com/luoluoduo218-png/Noema-AI-Native/releases/download/v0.2.1/Noema-0.2.1-Windows-x64.zip) | `Preview.cmd` |
 | macOS · Apple silicon | [macOS build](https://github.com/luoluoduo218-png/Noema-AI-Native/releases/download/v0.2.1/Noema-0.2.1-macOS-arm64.zip) | `Preview.command` |
 
 No Rust installation is needed. MP4 export requires FFmpeg with libx264. The Windows preview is unsigned and has not been tested on Windows. The macOS build is not notarized. See [release notes and checksums](https://github.com/luoluoduo218-png/Noema-AI-Native/releases/tag/v0.2.1).
-
-## New in v0.2.1
-
-Send `{"sketch":{"plot":"x^2","sweep":[0,2],"expect":4},"video":true}` to `make` on the [compact server](Noema/docs/v0.2.md). Noema writes the scene, checks the math and renders the video. Use `edit` to change a field and `inspect` to review the result. The renderer now skips redundant drawing during pauses on the first export. See [examples and measurements](Noema/docs/v0.2.1.md).
 
 ## Build from source
 
@@ -54,32 +56,29 @@ Edit [the lesson](Noema/skills/noema-pedagogy/examples/secant-sweep.noema) and c
 
 ## Fourier benchmark
 
-Noema 0.2.1 produced an **11-minute, 1080p Fourier lesson** in **17m 43s**. It used **28.88% fewer uncached input and output tokens combined** than Manim and rendered all 19,800 frames at **3.55× Manim’s throughput**.
+**Noema rendered the 11-minute lesson at 3.78× Manim’s throughput** and used **29.01% fewer model output tokens**. On the same 19,800-frame target at 1080p and 30 fps, the nine chapter exports took **90.24 seconds** in Noema and **341.28 seconds** in Manim.
 
-| Noema 0.2.1 · first run | vs. Noema 0.1.0 | vs. Manim |
-|---|---:|---:|
-| Model output tokens | **↓ 25.44%** | **↓ 23.51%** |
-| Uncached input tokens | **↓ 26.33%** | **↓ 31.04%** |
-| Uncached input + output tokens | **↓ 26.06%** | **↓ 28.88%** |
-| Total production time | **↓ 17.35%** | **↓ 23.44%** |
+**26 of 26 stress tests** — Noema recorded a lower median export time in every shared case. Each case ran three times per framework. The sum of the 26 medians fell from 102.88 s to 44.26 s, a **56.97% reduction**. [Explore all 26 results](BENCHMARK.md#stress-tests).
 
-[![Fourier analysis in Noema, from convolution and image reconstruction to heat flow and a whale drawn by rotating circles](benchmarks/v0.2.1/fourier.jpg)](benchmarks/v0.2.1/fourier.jpg)
-
-| Production measurement | Noema 0.2.1 | Noema 0.1.0 | Manim |
+| Metric | Noema 0.3.0-dev.2 | Manim | Noema vs. Manim |
 |---|---:|---:|---:|
-| Model output tokens | **39,155** | 52,512 | 51,192 |
-| Uncached input tokens | **87,841** | 119,242 | 127,386 |
-| Uncached input + output tokens | **126,996** | 171,754 | 178,578 |
-| Total tokens | 6,350,037 (rerun) | 6,709,881 | 9,089,461 |
-| Total production time | **17m 43s** | 21m 26s | 23m 08s |
+| Model output tokens | 36,341 | 51,192 | **29.01% fewer** |
+| Uncached input tokens | 102,006 | 127,386 | **19.92% fewer** |
+| Uncached input + output | 138,347 | 178,578 | **22.53% fewer** |
+| Total tokens including cache | 5,759,296 | 9,089,461 | **36.64% fewer** |
+| Total production time | 16m 36s | 23m 08s | **28.23% less** |
+| Chapter export time | 90.24 s | 341.28 s | **73.56% less** |
+| Offline throughput | 219.41 fps | 58.02 fps | **3.78×** |
 
-Noema 0.2.1 exported all nine chapters in **96.26 s** at **205.70 fps**. That took **17.20% less time** than the Noema 0.1.0 English re-export (116.25 s) and **71.80% less time** than the original Manim export (341.28 s).
+Both runs used an Apple M6. The Manim measurements come from the original production. [Methods and verification](BENCHMARK.md) · [Source and measurements](benchmarks/v0.3.0-dev.2/) · [33 math checks](benchmarks/v0.3.0-dev.2/reports/math.json)
 
-[Latest measurements and source](benchmarks/v0.2.1/) · [Token audit](benchmarks/v0.2.1/audit/) · [26 shared stress cases](benchmarks/v0.2.1/audit/stress.csv) · [Original experiment](BENCHMARK.md)
+| Drawing with circles | Image filtering | Heat diffusion |
+|:---:|:---:|:---:|
+| [![Whale traced by rotating vectors](benchmarks/v0.3.0-dev.2/screens/4-4.png)](benchmarks/v0.3.0-dev.2/screens/4-4.png) | [![Filtering a moonlit scene](benchmarks/v0.3.0-dev.2/screens/7-4.png)](benchmarks/v0.3.0-dev.2/screens/7-4.png) | [![Heat surface and contours](benchmarks/v0.3.0-dev.2/screens/8-4.png)](benchmarks/v0.3.0-dev.2/screens/8-4.png) |
 
 ### Watch the original English editions
 
-The videos and gallery show the earlier English editions. Compare the whale at **03:00** and image filtering at **07:15**.
+These videos show the earlier English editions. The stills above come from the new run. Compare the whale at **03:00** and image filtering at **07:15**.
 
 | Noema | Manim |
 |---|---|

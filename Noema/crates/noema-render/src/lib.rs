@@ -1,9 +1,13 @@
 //! Deterministic stateless CPU frames, bounded frame streaming, and optional Vello rendering.
 mod geometry;
+mod layers;
+pub use layers::{Image, Layer, PointBatch, Sampling};
 mod holds;
+mod pipeline;
 #[cfg(feature = "desktop")]
 mod player;
 mod streaming;
+pub use pipeline::{render_stream, StreamConfig, StreamReport};
 #[cfg(feature = "desktop")]
 pub use player::{measure_playback, play};
 #[cfg(feature = "gpu")]
@@ -16,7 +20,8 @@ use noema_ir::raster3d;
 use noema_ir::{Draw, FrameScene, ResolvedScene};
 use std::path::Path;
 pub use streaming::{
-    encode_frames, encode_plan, export_video_stream, video, VideoPlan, VideoProfile, CHUNK_SIZE,
+    encode_frames, encode_plan, encode_plan_with_config, export_video_stream,
+    export_video_stream_with_config, video, video_with_config, VideoPlan, VideoProfile, CHUNK_SIZE,
 };
 use tiny_skia::{
     Color, FillRule, LineCap, LineJoin, Paint, PathBuilder, PixmapMut, Stroke, Transform,
@@ -129,6 +134,27 @@ impl RendererBackend for CpuRenderer {
         h: u32,
         out: &mut [u8],
     ) -> Result<(), String> {
+        self.render_layers(scene, &[], w, h, out)
+    }
+}
+impl CpuRenderer {
+    /// CPU composition in draw-list order. Depth-tested draws retain their
+    /// existing shared pass at the first depth-tested shape.
+    pub fn render_layers(
+        &self,
+        scene: &FrameScene,
+        mut layers: &[Layer<'_>],
+        w: u32,
+        h: u32,
+        out: &mut [u8],
+    ) -> Result<(), String> {
+        if layers
+            .windows(2)
+            .any(|pair| pair[0].before > pair[1].before)
+            || layers.last().is_some_and(|v| v.before > scene.draws.len())
+        {
+            return Err("unordered or out-of-range layer".into());
+        }
         if out.len() != bytes(w, h)? {
             return Err("invalid frame buffer length".into());
         }
@@ -137,6 +163,13 @@ impl RendererBackend for CpuRenderer {
         let tr = geometry::view(scene.viewport, w, h)?;
         let mut depth_painted = false;
         for (i, draw) in scene.draws.iter().enumerate() {
+            while let Some((layer, rest)) = layers.split_first() {
+                if layer.before != i {
+                    break;
+                }
+                layer.paint(pix.data_mut(), w, h, tr)?;
+                layers = rest;
+            }
             if draw.shape.is_depth_tested() {
                 if !depth_painted {
                     raster3d::paint(
@@ -160,6 +193,9 @@ impl RendererBackend for CpuRenderer {
                     halo,
                 )?;
             }
+        }
+        for layer in layers {
+            layer.paint(pix.data_mut(), w, h, tr)?
         }
         if scene.background[3] < 255 {
             raster3d::unpremultiply(out);
@@ -208,7 +244,7 @@ pub fn draw_mask(
             (draw.semantic == "overlay_with_halo").then_some([255; 4]),
         )?;
     }
-    let mask = data.chunks_exact(4).map(|p| p[3]).collect();
+    let mask = data.as_chunks::<4>().0.iter().map(|p| p[3]).collect();
     Ok((w, h, mask))
 }
 pub fn rgba(ir: &ResolvedScene, t: f64, w: u32, h: u32) -> Result<Vec<u8>, String> {

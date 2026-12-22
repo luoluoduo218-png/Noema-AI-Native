@@ -77,8 +77,17 @@ pub fn paint(
         return Err("invalid 3D frame buffer".into());
     }
     let size = [width as usize, height as usize];
-    let mut primitives = Vec::new();
-    for (order, draw) in draws.iter().enumerate() {
+    let cols = size[0].div_ceil(TILE);
+    let mut bins = Bins {
+        tiles: (0..cols * size[1].div_ceil(TILE))
+            .map(|_| Bin::default())
+            .collect(),
+        cols,
+        size,
+        sources: Vec::new(),
+        transform,
+    };
+    for draw in draws {
         let color = if mask {
             [255; 4]
         } else {
@@ -88,15 +97,9 @@ pub fn paint(
             continue;
         }
         match &draw.shape {
-            Shape::Mesh { vertices, faces } => add_mesh(
-                &mut primitives,
-                vertices,
-                faces,
-                None,
-                color,
-                transform,
-                size,
-            )?,
+            Shape::Mesh { vertices, faces } => {
+                bins.mesh(vertices, faces.iter().copied(), None, color)?
+            }
             Shape::LitMesh {
                 vertices,
                 faces,
@@ -108,15 +111,38 @@ pub fn paint(
                 {
                     return Err("invalid lit mesh attributes".into());
                 }
-                let lighting = (!mask).then_some((normals.as_slice(), vertex_colors.as_slice()));
-                add_mesh(
-                    &mut primitives,
+                bins.mesh(
                     vertices,
-                    faces,
-                    lighting,
+                    faces.iter().copied(),
+                    (!mask).then_some((normals, vertex_colors)),
                     color,
-                    transform,
-                    size,
+                )?;
+            }
+            Shape::Grid {
+                size: [nx, ny],
+                vertices,
+                normals,
+                vertex_colors,
+            } => {
+                if !crate::valid_grid(
+                    [*nx, *ny],
+                    vertices.len(),
+                    normals.len(),
+                    vertex_colors.len(),
+                ) {
+                    return Err("invalid grid dimensions or attributes".into());
+                }
+                let cells = (0..ny - 1).flat_map(|y| {
+                    (0..nx - 1).flat_map(move |x| {
+                        let i = y * nx + x;
+                        [[i, i + 1, i + nx], [i + 1, i + nx + 1, i + nx]]
+                    })
+                });
+                bins.mesh(
+                    vertices,
+                    cells,
+                    (!mask).then_some((normals, vertex_colors)),
+                    color,
                 )?;
             }
             Shape::SurfaceCurve {
@@ -130,58 +156,28 @@ pub fn paint(
                 }
                 let sort_depth =
                     points.iter().map(|p| p[2]).sum::<f64>() / points.len() as f64 - depth_bias;
-                for pair in points.windows(2) {
-                    let a = project(pair[0], transform);
-                    let b = project(pair[1], transform);
-                    let segment = Segment::new(a, b, radius, *depth_bias);
-                    if let Some(bounds) = clip_bounds(&[a, b], radius, size) {
-                        primitives.push(Primitive {
-                            geometry: Geometry::Segment(segment),
-                            sort_depth,
+                let src = bins.source(points, None, color, Some((radius, *depth_bias)))?;
+                for i in 1..points.len() {
+                    let v = &bins.sources[src as usize].vertices;
+                    if let Some(bounds) = clip_bounds(&v[i - 1..=i], radius, size) {
+                        bins.insert(
+                            src,
+                            [(i - 1) as u32, i as u32, 0],
                             bounds,
-                            color: premultiply(color),
-                            stroke: Some(order),
-                        });
+                            sort_depth,
+                            color[3] == 255,
+                        );
                     }
                 }
             }
             _ => {}
         }
     }
-    if primitives.is_empty() {
-        return Ok(());
-    }
-
-    // Gather in original draw order so ties stay stable, including within one mesh.
-    let cols = size[0].div_ceil(TILE);
-    let rows = size[1].div_ceil(TILE);
-    let mut bins = vec![Vec::new(); cols * rows];
-    for (index, primitive) in primitives.iter().enumerate() {
-        let [left, top, right, bottom] = primitive.bounds;
-        for y in top / TILE..=(bottom - 1) / TILE {
-            for x in left / TILE..=(right - 1) / TILE {
-                bins[y * cols + x].push(index);
-            }
+    for (i, bin) in bins.tiles.iter_mut().enumerate() {
+        if bin.opaque.is_empty() && bin.transparent.is_empty() {
+            continue;
         }
-    }
-    for (i, bin) in bins
-        .iter_mut()
-        .enumerate()
-        .filter(|(_, bin)| !bin.is_empty())
-    {
-        if bin.iter().any(|&i| !primitives[i].opaque()) {
-            bin.sort_by(|&a, &b| {
-                let a = &primitives[a];
-                let b = &primitives[b];
-                b.opaque().cmp(&a.opaque()).then_with(|| {
-                    if a.opaque() {
-                        std::cmp::Ordering::Equal
-                    } else {
-                        b.sort_depth.total_cmp(&a.sort_depth)
-                    }
-                })
-            });
-        }
+        bin.transparent.sort_by(|a, b| b.0.total_cmp(&a.0));
         let left = i % cols * TILE;
         let top = i / cols * TILE;
         let rect = [
@@ -190,7 +186,7 @@ pub fn paint(
             (left + TILE).min(size[0]),
             (top + TILE).min(size[1]),
         ];
-        paint_tile(bin, &primitives, rect, target, size[0]);
+        paint_tile(bin, &bins.sources, rect, target, size[0]);
     }
     Ok(())
 }
@@ -218,20 +214,57 @@ fn clip_bounds(points: &[Point3], margin: f64, [w, h]: [usize; 2]) -> Option<Bou
     (bounds[0] < bounds[2] && bounds[1] < bounds[3]).then_some(bounds)
 }
 
-struct Primitive {
-    geometry: Geometry,
-    sort_depth: f64,
-    bounds: Bounds,
+// Keep attributes once per vertex. Only indices and a tile-local clip are
+// duplicated for faces crossing tile boundaries. Edges live on the stack.
+struct Source<'a> {
+    vertices: std::borrow::Cow<'a, [Point3]>,
+    lighting: Option<Vec<LightVertex>>,
     color: [u8; 4],
-    stroke: Option<usize>,
+    stroke: Option<(f64, f64)>,
 }
-
-impl Primitive {
-    fn opaque(&self) -> bool {
-        self.color[3] == 255
+struct Hit {
+    src: u32,
+    ids: [u32; 3],
+    clip: [u8; 4],
+}
+#[derive(Default)]
+struct Bin {
+    opaque: Vec<Hit>,
+    transparent: Vec<(f64, Hit)>,
+}
+struct Bins<'a> {
+    tiles: Vec<Bin>,
+    cols: usize,
+    size: [usize; 2],
+    sources: Vec<Source<'a>>,
+    transform: Transform,
+}
+impl Hit {
+    fn rect(&self, left: usize, top: usize) -> Bounds {
+        let [a, b, c, d] = self.clip.map(usize::from);
+        [left + a, top + b, left + c, top + d]
+    }
+    fn geometry(&self, src: &Source<'_>) -> Geometry {
+        let [a, b, c] = self.ids.map(|i| src.vertices[i as usize]);
+        if let Some((radius, bias)) = src.stroke {
+            Geometry::Segment(Segment::new(a, b, radius, bias))
+        } else {
+            Geometry::Triangle(Triangle {
+                edges: [Edge::new(b, c), Edge::new(c, a), Edge::new(a, b)],
+                inverse_area: 1. / area(a, b, c),
+                depths: [a[2], b[2], c[2]],
+            })
+        }
+    }
+    fn material<'a>(&self, src: &'a Source<'_>) -> Option<[&'a LightVertex; 3]> {
+        src.lighting
+            .as_ref()
+            .map(|v| self.ids.map(|i| &v[i as usize]))
     }
 }
-
+fn area(p: Point3, q: Point3, r: Point3) -> f64 {
+    (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])
+}
 enum Geometry {
     Triangle(Triangle),
     Segment(Segment),
@@ -273,7 +306,6 @@ struct Triangle {
     edges: [Edge; 3],
     inverse_area: f64,
     depths: [f64; 3],
-    lighting: Option<[LightVertex; 3]>,
 }
 
 #[derive(Clone, Copy)]
@@ -284,68 +316,110 @@ struct LightVertex {
 
 type Attributes<'a> = (&'a [Point3], &'a [[u8; 3]]);
 
-fn add_mesh(
-    primitives: &mut Vec<Primitive>,
-    vertices: &[Point3],
-    faces: &[[usize; 3]],
-    attributes: Option<Attributes<'_>>,
-    color: [u8; 4],
-    transform: Transform,
-    size: [usize; 2],
-) -> Result<(), String> {
-    let projected: Vec<_> = vertices
-        .iter()
-        .map(|&vertex| project(vertex, transform))
-        .collect();
-    let lighting = attributes.map(|(normals, colors)| {
-        let lookup = &color_tables().linear;
-        normals
-            .iter()
-            .enumerate()
-            .map(|(i, n)| LightVertex {
-                normal: n.map(|v| v as f32),
-                albedo: colors
-                    .get(i)
-                    .copied()
-                    .unwrap_or([color[0], color[1], color[2]])
-                    .map(|v| lookup[v as usize]),
-            })
-            .collect::<Vec<_>>()
-    });
-    let color = premultiply(color);
-    for &[a, mut b, mut c] in faces {
-        if a >= projected.len() || b >= projected.len() || c >= projected.len() {
-            return Err("invalid mesh face index".into());
+impl<'a> Bins<'a> {
+    fn source(
+        &mut self,
+        v: &'a [Point3],
+        attributes: Option<Attributes<'_>>,
+        color: [u8; 4],
+        stroke: Option<(f64, f64)>,
+    ) -> Result<u32, String> {
+        use std::borrow::Cow;
+        let index = u32::try_from(self.sources.len()).map_err(|_| "too many 3D draws")?;
+        if v.len() > u32::MAX as usize {
+            return Err("too many vertices".into());
         }
-        let mut points = [projected[a], projected[b], projected[c]];
-        let [p, q, r] = points;
-        let area = (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
-        if area == 0. || !area.is_finite() {
-            continue;
-        }
-        let Some(bounds) = clip_bounds(&points, 0., size) else {
-            continue;
+        let vertices = if self.transform == [1., 0., 0., 1., 0., 0.] {
+            Cow::Borrowed(v)
+        } else {
+            Cow::Owned(v.iter().map(|&p| project(p, self.transform)).collect())
         };
-        if area < 0. {
-            std::mem::swap(&mut b, &mut c);
-            points.swap(1, 2);
-        }
-        let [p, q, r] = points;
-        let depths = points.map(|p| p[2]);
-        primitives.push(Primitive {
-            geometry: Geometry::Triangle(Triangle {
-                edges: [Edge::new(q, r), Edge::new(r, p), Edge::new(p, q)],
-                inverse_area: 1. / area.abs(),
-                depths,
-                lighting: lighting.as_ref().map(|v| [v[a], v[b], v[c]]),
-            }),
-            sort_depth: depths.iter().sum::<f64>() / 3.,
-            bounds,
-            color,
-            stroke: None,
+        let lighting = attributes.map(|(normals, colors)| {
+            let lookup = &color_tables().linear;
+            normals
+                .iter()
+                .enumerate()
+                .map(|(i, n)| LightVertex {
+                    normal: n.map(|v| v as f32),
+                    albedo: colors
+                        .get(i)
+                        .copied()
+                        .unwrap_or([color[0], color[1], color[2]])
+                        .map(|v| lookup[v as usize]),
+                })
+                .collect::<Vec<_>>()
         });
+        self.sources.push(Source {
+            vertices,
+            lighting,
+            color: premultiply(color),
+            stroke,
+        });
+        Ok(index)
     }
-    Ok(())
+    fn insert(&mut self, src: u32, ids: [u32; 3], [l, t, r, b]: Bounds, depth: f64, opaque: bool) {
+        for y in t / TILE..=(b - 1) / TILE {
+            for x in l / TILE..=(r - 1) / TILE {
+                let tile = &mut self.tiles[y * self.cols + x];
+                let (u, v) = (x * TILE, y * TILE);
+                let hit = Hit {
+                    src,
+                    ids,
+                    clip: [
+                        l.saturating_sub(u),
+                        t.saturating_sub(v),
+                        (r - u).min(TILE),
+                        (b - v).min(TILE),
+                    ]
+                    .map(|i| i as u8),
+                };
+                if opaque {
+                    tile.opaque.push(hit)
+                } else {
+                    tile.transparent.push((depth, hit))
+                }
+            }
+        }
+    }
+    fn mesh(
+        &mut self,
+        vertices: &'a [Point3],
+        faces: impl Iterator<Item = [usize; 3]>,
+        attrs: Option<Attributes<'_>>,
+        color: [u8; 4],
+    ) -> Result<(), String> {
+        let src = self.source(vertices, attrs, color, None)?;
+        for [a, mut b, mut c] in faces {
+            let v = &self.sources[src as usize].vertices;
+            if a >= v.len() || b >= v.len() || c >= v.len() {
+                return Err("invalid mesh face index".into());
+            }
+            let det = area(v[a], v[b], v[c]);
+            if det == 0. || !det.is_finite() {
+                continue;
+            }
+            if det < 0. {
+                std::mem::swap(&mut b, &mut c)
+            }
+            let points = [v[a], v[b], v[c]];
+            let Some(bounds) = clip_bounds(&points, 0., self.size) else {
+                continue;
+            };
+            let depth = if color[3] == 255 {
+                0.
+            } else {
+                (points[0][2] + points[1][2] + points[2][2]) / 3.
+            };
+            self.insert(
+                src,
+                [a as u32, b as u32, c as u32],
+                bounds,
+                depth,
+                color[3] == 255,
+            );
+        }
+        Ok(())
+    }
 }
 
 struct Segment {
@@ -437,96 +511,62 @@ impl Geometry {
             }
         }
     }
-
-    fn color(&self, rgba: [u8; 4], uv: [f64; 2], x: usize, y: usize) -> [u8; 4] {
-        if let Some(lighting) = self.lighting() {
-            shade(lighting, uv, rgba[3], x, y)
-        } else {
-            rgba
-        }
-    }
-
-    fn lighting(&self) -> Option<&[LightVertex; 3]> {
-        match self {
-            Self::Triangle(triangle) => triangle.lighting.as_ref(),
-            Self::Segment(_) => None,
-        }
-    }
 }
-
-fn paint_tile(
-    bin: &[usize],
-    primitives: &[Primitive],
-    rect: Bounds,
-    target: &mut [u8],
-    width: usize,
-) {
+fn paint_tile(bin: &Bin, sources: &[Source<'_>], rect: Bounds, target: &mut [u8], width: usize) {
     let [left, top, right, bottom] = rect;
     let mut depth = [f64::INFINITY; TILE_SAMPLES];
     let mut colors = [[0; 4]; TILE_SAMPLES];
-    let region =
-        |[x0, y0, x1, y1]: Bounds| [x0.max(left), y0.max(top), x1.min(right), y1.min(bottom)];
-    let opaque_end = bin.partition_point(|&i| primitives[i].opaque());
-    // Shade only the visible opaque samples. Flat geometry clears any lit
-    // samples it occludes, so the two materials can share the same depth.
+    // Only the winning sample needs lighting. Keep references to the hit
+    // instead of copying the normals and albedo into the depth buffer.
     let mut lighting = [None; TILE_SAMPLES];
-    for &index in &bin[..opaque_end] {
-        let p = &primitives[index];
-        let material = p.geometry.lighting();
-        p.geometry
-            .samples(region(p.bounds), left, top, |i, z, uv, _, _| {
+    for hit in &bin.opaque {
+        let src = &sources[hit.src as usize];
+        hit.geometry(src)
+            .samples(hit.rect(left, top), left, top, |i, z, uv, _, _| {
                 if z <= depth[i] {
                     depth[i] = z;
-                    colors[i] = p.color;
-                    lighting[i] = material.map(|material| (material, uv));
+                    colors[i] = src.color;
+                    lighting[i] = src.lighting.is_some().then_some((hit, uv));
                 }
             });
     }
-    for (i, entry) in lighting.into_iter().enumerate() {
-        if let Some((material, uv)) = entry {
+    for (i, entry) in lighting.iter().enumerate() {
+        if let Some((hit, uv)) = entry {
             let pixel = i / SAMPLES;
-            colors[i] = shade(material, uv, 255, left + pixel % TILE, top + pixel / TILE);
+            let material = hit.material(&sources[hit.src as usize]).unwrap();
+            colors[i] = shade(material, *uv, 255, left + pixel % TILE, top + pixel / TILE);
         }
     }
-
-    let mut cursor = opaque_end;
-    while let Some(&index) = bin.get(cursor) {
-        let p = &primitives[index];
-        cursor += 1;
-        if let Some(stroke) = p.stroke {
-            // Round translucent segments overlap at joins. Blend the covered
-            // samples once for the whole stroke, after testing each segment.
+    let bin = &bin.transparent;
+    let mut cursor = 0;
+    while let Some((_, hit)) = bin.get(cursor) {
+        let src = &sources[hit.src as usize];
+        if src.stroke.is_some() {
+            // A join belongs to the same stroke. Composite it only once.
             let mut covered = [false; TILE_SAMPLES];
-            let end = cursor
-                + bin[cursor..]
-                    .iter()
-                    .take_while(|&&i| primitives[i].stroke == Some(stroke))
-                    .count();
-            for &i in &bin[cursor - 1..end] {
-                let segment = &primitives[i];
-                segment.geometry.samples(
-                    region(segment.bounds),
-                    left,
-                    top,
-                    |sample, z, _, _, _| {
-                        covered[sample] |= z <= depth[sample];
-                    },
-                );
+            while let Some((_, part)) = bin.get(cursor).filter(|(_, p)| p.src == hit.src) {
+                part.geometry(src)
+                    .samples(part.rect(left, top), left, top, |i, z, _, _, _| {
+                        covered[i] |= z <= depth[i]
+                    });
+                cursor += 1;
             }
             for (dst, covered) in colors.iter_mut().zip(covered) {
                 if covered {
-                    *dst = over(p.color, *dst);
+                    *dst = over(src.color, *dst)
                 }
             }
-            cursor = end;
         } else {
-            p.geometry
-                .samples(region(p.bounds), left, top, |i, z, uv, x, y| {
+            let material = hit.material(src);
+            hit.geometry(src)
+                .samples(hit.rect(left, top), left, top, |i, z, uv, x, y| {
                     if z <= depth[i] {
-                        let src = p.geometry.color(p.color, uv, x, y);
-                        colors[i] = over(src, colors[i]);
+                        let color =
+                            material.map_or(src.color, |m| shade(m, uv, src.color[3], x, y));
+                        colors[i] = over(color, colors[i]);
                     }
                 });
+            cursor += 1;
         }
     }
     for y in top..bottom {
@@ -595,7 +635,7 @@ fn color_tables() -> &'static ColorTables {
     })
 }
 
-fn shade([a, b, c]: &[LightVertex; 3], [u, v]: [f64; 2], alpha: u8, x: usize, y: usize) -> [u8; 4] {
+fn shade([a, b, c]: [&LightVertex; 3], [u, v]: [f64; 2], alpha: u8, x: usize, y: usize) -> [u8; 4] {
     let (u, v) = (u as f32, v as f32);
     let interpolate = |a: [f32; 3], b: [f32; 3], c: [f32; 3]| {
         std::array::from_fn(|i| a[i] + u * (b[i] - a[i]) + v * (c[i] - a[i]))

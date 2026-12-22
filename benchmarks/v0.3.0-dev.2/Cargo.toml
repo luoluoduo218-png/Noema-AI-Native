@@ -1,0 +1,9 @@
+[package]
+name="fourier"
+version="0.1.0"
+edition="2021"
+[dependencies]
+noema-render={path="../../Noema/crates/noema-render"}
+noema-ir={path="../../Noema/crates/noema-ir"}
+noema-math={path="../../Noema/crates/noema-math"}
+noema-math-layout={path="../../Noema/crates/noema-math-layout"}

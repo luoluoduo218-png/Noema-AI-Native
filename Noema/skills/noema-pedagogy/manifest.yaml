@@ -6,7 +6,7 @@ standard: "agentskills.io/v1"
 target_engine: "noema"
 rfc_baseline: "NOEMA-RFC-003"
 dsl_version: "0.2"
-bundle_sha256: "1212eb790a37a30d9e32102e08e9cc2574a22011235c0bc052a6c1e7201d43e5"
+bundle_sha256: "4f5b344eceb51696ebefa49eb467832c19c86c83d8239c31b762eba87c770f4a"
 
 capability_tiers:
   Full-Loop:
@@ -53,6 +53,8 @@ files:
     sha256: "84fa9e7312eba2a8b8e1785e6bc85b0fa0e0fd347e455c2603a211d214b064a4"
   - path: "examples/two-trials.plan.json"
     sha256: "781db0e96faa99ebd786d86ca6050dae67bd56df0f3c3ee46dd50cc186373b6f"
+  - path: "references/author.md"
+    sha256: "cb0e22e2279074586f9307328ee610cd24b827334b043addc160eae903b6e850"
   - path: "references/components.md"
     sha256: "230cf3008fdb8716047a2993d6974dcb5b9308ff43ef5effa3c72a4ad2bce0ce"
   - path: "references/dsl-quickref.md"

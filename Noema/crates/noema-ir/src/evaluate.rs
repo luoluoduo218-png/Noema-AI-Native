@@ -144,6 +144,31 @@ pub(crate) fn interp(a: &Shape, b: &Shape, u: f64) -> Option<Shape> {
                 .collect(),
         },
         (
+            Grid {
+                vertices: p,
+                size: f,
+                normals: n,
+                vertex_colors: c,
+            },
+            Grid {
+                vertices: q,
+                size: g,
+                normals: m,
+                vertex_colors: d,
+            },
+        ) if f == g && p.len() == q.len() && n.len() == m.len() && c.len() == d.len() => Grid {
+            size: *f,
+            vertices: mix_vec3s(p, q, u),
+            normals: mix_vec3s(n, m, u),
+            vertex_colors: c
+                .iter()
+                .zip(d)
+                .map(|(a, b)| {
+                    std::array::from_fn(|i| mix(a[i] as f64, b[i] as f64, u).round() as u8)
+                })
+                .collect(),
+        },
+        (
             SurfaceCurve {
                 points: a,
                 width: w,
@@ -250,6 +275,7 @@ pub fn project_draw(draw: &mut Draw, cam: [f64; 3]) {
     };
     match &mut draw.shape {
         Shape::Mesh { vertices, .. }
+        | Shape::Grid { vertices, .. }
         | Shape::LitMesh { vertices, .. }
         | Shape::SurfaceCurve {
             points: vertices, ..
@@ -275,7 +301,9 @@ pub fn project_draw(draw: &mut Draw, cam: [f64; 3]) {
         Shape::Circle { center, .. } => point(center),
         Shape::Asset { origin, .. } => point(origin),
     }
-    if let (Some(_), Shape::LitMesh { normals, .. }) = (origin, &mut draw.shape) {
+    if let (Some(_), Shape::LitMesh { normals, .. } | Shape::Grid { normals, .. }) =
+        (origin, &mut draw.shape)
+    {
         for normal in normals {
             normal[1] = -normal[1];
         }
@@ -293,7 +321,7 @@ pub(crate) fn eval_track(ir: &ResolvedScene, track: &Track, t: f64, mut push: im
         push(a.draw.clone());
         return;
     };
-    if t == a.time {
+    if t == a.time || a.draw == b.draw {
         push(a.draw.clone());
         return;
     }
@@ -303,9 +331,18 @@ pub(crate) fn eval_track(ir: &ResolvedScene, track: &Track, t: f64, mut push: im
     } else {
         smooth(phase)
     };
-    let mut d = a.draw.clone();
     if let Some(shape) = interp(&a.draw.shape, &b.draw.shape, u) {
-        d.shape = shape;
+        // Do not clone a potentially large key just to replace its geometry.
+        let mut d = Draw {
+            shape,
+            id: a.draw.id.clone(),
+            camera_origin: a.draw.camera_origin,
+            screen_offset: a.draw.screen_offset,
+            opacity: a.draw.opacity,
+            color: a.draw.color,
+            layer: a.draw.layer,
+            semantic: a.draw.semantic.clone(),
+        };
         d.opacity = mix(d.opacity, b.draw.opacity, u);
         d.color = std::array::from_fn(|j| {
             mix(a.draw.color[j] as f64, b.draw.color[j] as f64, u).round() as u8
@@ -316,6 +353,7 @@ pub(crate) fn eval_track(ir: &ResolvedScene, track: &Track, t: f64, mut push: im
         }
         push(d);
     } else {
+        let mut d = a.draw.clone();
         d.opacity *= 1. - u;
         push(d);
         let mut d = b.draw.clone();

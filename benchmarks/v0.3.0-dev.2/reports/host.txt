@@ -1,0 +1,30 @@
+ProductName:		macOS
+ProductVersion:		27.3
+BuildVersion:		26C62
+hw.memsize: 25769803776
+hw.ncpu: 12
+machdep.cpu.brand_string: Apple M6
+Graphics/Displays:
+
+    Apple M6:
+
+      Chipset Model: Apple M6
+      Type: GPU
+      Bus: Built-In
+      Total Number of Cores: 12
+      Vendor: Apple (0x106b)
+      Metal Support: Metal 4
+      Displays:
+        H24F8:
+          Resolution: 1920 x 1080 (1080p FHD - Full High Definition)
+          UI Looks like: 1920 x 1080 @ 60.00Hz
+          Main Display: Yes
+          Mirror: Off
+          Online: Yes
+          Rotation: Supported
+
+Filesystem      Size    Used   Avail Capacity iused ifree %iused  Mounted on
+/dev/disk3s5   460Gi   376Gi    57Gi    87%    3.2M  595M    1%   /System/Volumes/Data
+noema 0.3.0-dev.2
+a4b673575dca64a064a68094d62c10427ed621bb7b788b1234ac80489b2e15ac  engine/target/release/noema
+Tue Dec 22 12:55:03 UTC 2026

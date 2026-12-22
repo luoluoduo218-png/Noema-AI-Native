@@ -1,6 +1,6 @@
 use super::{bytes, holds::Holds, CpuRenderer, RendererBackend};
+use crate::{render_stream, StreamConfig, StreamReport};
 use noema_ir::ResolvedScene;
-use rayon::prelude::*;
 use std::{
     ffi::OsString,
     io::{Read, Seek, Write},
@@ -25,90 +25,22 @@ pub fn export_video_stream<R: RendererBackend>(
     h: u32,
     output: &mut impl Write,
 ) -> Result<(), String> {
-    let clock = noema_ir::FrameClock::new(ir.duration, fps)?;
-    stream_frames(clock.frames, w, h, output, CHUNK_SIZE, |i, out| {
-        let frame = noema_ir::eval(ir, clock.time(i).unwrap());
-        backend.render_frame(&frame, w, h, out)
-    })
+    export_video_stream_with_config(ir, backend, fps, w, h, output, StreamConfig::default())
+        .map(|_| ())
 }
-
-fn stream_frames(
-    n: usize,
+pub fn export_video_stream_with_config<R: RendererBackend>(
+    ir: &ResolvedScene,
+    backend: &R,
+    fps: u32,
     w: u32,
     h: u32,
     output: &mut impl Write,
-    chunk_size: usize,
-    draw: impl Fn(usize, &mut [u8]) -> Result<(), String> + Sync,
-) -> Result<(), String> {
-    let frame_bytes = bytes(w, h)?;
-    if chunk_size == 0 {
-        return Err("frame buffer count must be positive".into());
-    }
-    let mut slots = Vec::new();
-    for _ in 0..chunk_size.min(n) {
-        let mut buf = Vec::new();
-        buf.try_reserve_exact(frame_bytes)
-            .map_err(|e| format!("frame allocation failed: {e}"))?;
-        buf.resize(frame_bytes, 0);
-        slots.push(buf);
-    }
-    let render = |start, chunk: &mut [Vec<u8>]| {
-        chunk
-            .par_iter_mut()
-            .enumerate()
-            .try_for_each(|(offset, out)| draw(start + offset, out))
-    };
-    let mut write = |chunk: &[Vec<u8>]| {
-        chunk.iter().try_for_each(|frame| {
-            output
-                .write_all(frame)
-                .map_err(|e| format!("encoder input: {e}"))
-        })
-    };
-    // Preserve the caller's Rayon pool when invoked from a worker. A worker
-    // must never wait on a producer that needs that same pool to make progress.
-    if n <= chunk_size || chunk_size < 2 || rayon::current_thread_index().is_some() {
-        for start in (0..n).step_by(chunk_size) {
-            let chunk = &mut slots[..(n - start).min(chunk_size)];
-            render(start, chunk)?;
-            write(chunk)?;
-        }
-        return Ok(());
-    }
-
-    // Split the existing frame budget between two reusable batches. Only the
-    // caller touches the writer. Dropping its endpoints unblocks either send
-    // or recv on an encoder failure, including when only one worker is available.
-    std::thread::scope(|scope| {
-        let (recycle, free) = std::sync::mpsc::sync_channel(2);
-        let (ready, filled) = std::sync::mpsc::sync_channel(1);
-        let second = slots.split_off(slots.len().div_ceil(2));
-        recycle.send(slots).unwrap();
-        recycle.send(second).unwrap();
-        let producer = scope.spawn(move || -> Result<(), String> {
-            let mut start = 0;
-            while start < n {
-                let Ok(mut batch) = free.recv() else { break };
-                let count = (n - start).min(batch.len());
-                render(start, &mut batch[..count])?;
-                if ready.send((batch, count)).is_err() {
-                    break;
-                }
-                start += count;
-            }
-            Ok(())
-        });
-        let consume = move || -> Result<(), String> {
-            for (batch, count) in filled {
-                write(&batch[..count])?;
-                // A completed producer no longer needs the buffers.
-                let _ = recycle.send(batch);
-            }
-            Ok(())
-        };
-        let written = consume();
-        let rendered = producer.join().map_err(|_| "frame worker panicked")?;
-        written.and(rendered)
+    config: StreamConfig,
+) -> Result<StreamReport, String> {
+    let clock = noema_ir::FrameClock::new(ir.duration, fps)?;
+    render_stream(clock.frames, w, h, output, config, |i, out| {
+        let frame = noema_ir::eval(ir, clock.time(i).unwrap());
+        backend.render_frame(&frame, w, h, out)
     })
 }
 
@@ -121,6 +53,30 @@ pub fn video(
     audio: Option<&Path>,
     profile: VideoProfile,
 ) -> Result<(), String> {
+    video_with_config(
+        ir,
+        w,
+        h,
+        fps,
+        output,
+        audio,
+        profile,
+        StreamConfig::default(),
+    )
+    .map(|_| ())
+}
+
+#[allow(clippy::too_many_arguments)]
+pub fn video_with_config(
+    ir: &ResolvedScene,
+    w: u32,
+    h: u32,
+    fps: u32,
+    output: &Path,
+    audio: Option<&Path>,
+    profile: VideoProfile,
+    config: StreamConfig,
+) -> Result<StreamReport, String> {
     let clock = noema_ir::FrameClock::new(ir.duration, fps)?;
     let cpu = CpuRenderer::new(ir);
     let plan = VideoPlan {
@@ -128,7 +84,7 @@ pub fn video(
         scene: Some(ir),
         chapters: None,
     };
-    encode_plan(plan, w, h, output, audio, profile, |i, out| {
+    encode_plan_with_config(plan, w, h, output, audio, profile, config, |i, out| {
         cpu.render_frame(&noema_ir::eval(ir, clock.time(i).unwrap()), w, h, out)
     })
 }
@@ -176,10 +132,35 @@ pub fn encode_plan(
     profile: VideoProfile,
     draw: impl Fn(usize, &mut [u8]) -> Result<(), String> + Sync,
 ) -> Result<(), String> {
+    encode_plan_with_config(
+        plan,
+        w,
+        h,
+        output,
+        audio,
+        profile,
+        StreamConfig::default(),
+        draw,
+    )
+    .map(|_| ())
+}
+
+#[allow(clippy::too_many_arguments)]
+pub fn encode_plan_with_config(
+    plan: VideoPlan<'_>,
+    w: u32,
+    h: u32,
+    output: &Path,
+    audio: Option<&Path>,
+    profile: VideoProfile,
+    config: StreamConfig,
+    draw: impl Fn(usize, &mut [u8]) -> Result<(), String> + Sync,
+) -> Result<StreamReport, String> {
+    let start = std::time::Instant::now();
     let clock = plan.clock;
     let frames = clock.frames;
     let fps = clock.fps;
-    bytes(w, h)?;
+    config.limits(frames, bytes(w, h)?)?;
     if matches!(profile, VideoProfile::H264 | VideoProfile::H264Hardware)
         && (!w.is_multiple_of(2) || !h.is_multiple_of(2))
     {
@@ -291,7 +272,7 @@ pub fn encode_plan(
         .stderr(log.try_clone().map_err(|e| e.to_string())?)
         .spawn()
         .map_err(|e| format!("could not launch FFmpeg: {e}"))?;
-    let render = stream_frames(
+    let render = render_stream(
         if holds.frames.is_empty() {
             frames
         } else {
@@ -300,7 +281,7 @@ pub fn encode_plan(
         w,
         h,
         &mut child.stdin.take().ok_or("missing FFmpeg stdin")?,
-        CHUNK_SIZE.min(rayon::current_num_threads().saturating_mul(2)),
+        config,
         |i, out| draw(holds.frames.get(i).copied().unwrap_or(i), out),
     );
     let status = child.wait().map_err(|e| format!("FFmpeg: {e}"))?;
@@ -312,9 +293,10 @@ pub fn encode_plan(
             .map_err(|e| e.to_string())?;
         return Err(format!("FFmpeg exited {status}: {}", message.trim()));
     }
-    render?;
+    let mut report = render?;
     temp.persist(output).map_err(|e| e.to_string())?;
-    Ok(())
+    report.export_s = Some(start.elapsed().as_secs_f64());
+    Ok(report)
 }
 
 #[cfg(test)]
@@ -325,10 +307,20 @@ mod tests {
     fn streams_in_order_including_partial_batches() {
         for n in [0, 1, 4, 5, 6, 17, 41] {
             let mut out = Vec::new();
-            stream_frames(n, 1, 1, &mut out, 5, |i, frame| {
-                frame.fill(i as u8);
-                Ok(())
-            })
+            render_stream(
+                n,
+                1,
+                1,
+                &mut out,
+                StreamConfig {
+                    max_workers: 3,
+                    ..Default::default()
+                },
+                |i, frame| {
+                    frame.fill(i as u8);
+                    Ok(())
+                },
+            )
             .unwrap();
             assert_eq!(out, (0..n).flat_map(|i| [i as u8; 4]).collect::<Vec<_>>());
         }
@@ -336,17 +328,31 @@ mod tests {
 
     #[test]
     fn pipeline_propagates_both_failure_modes() {
-        let failure = stream_frames(80, 1, 1, &mut Vec::new(), 4, |i, _| {
-            if i == 13 {
-                Err("draw failure".into())
-            } else {
-                Ok(())
-            }
-        });
+        let failure = render_stream(
+            80,
+            1,
+            1,
+            &mut Vec::new(),
+            StreamConfig::default(),
+            |i, _| {
+                if i == 13 {
+                    Err("draw failure".into())
+                } else {
+                    Ok(())
+                }
+            },
+        );
         assert_eq!(failure.unwrap_err(), "draw failure");
         let mut sink = [0_u8; 12];
-        let error =
-            stream_frames(80, 1, 1, &mut sink.as_mut_slice(), 4, |_, _| Ok(())).unwrap_err();
+        let error = render_stream(
+            80,
+            1,
+            1,
+            &mut sink.as_mut_slice(),
+            StreamConfig::default(),
+            |_, _| Ok(()),
+        )
+        .unwrap_err();
         assert!(error.contains("encoder input"));
     }
 }

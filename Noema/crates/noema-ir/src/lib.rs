@@ -378,12 +378,80 @@ pub enum Shape {
         /// A small offset towards the viewer, in the units of vertex depth.
         depth_bias: f64,
     },
+    /// Lit rectangular grid, row major. Each cell uses the diagonal from
+    /// its upper-right to its lower-left vertex. No face buffer is stored.
+    Grid {
+        size: [usize; 2],
+        vertices: Vec<[f64; 3]>,
+        normals: Vec<[f64; 3]>,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        vertex_colors: Vec<[u8; 3]>,
+    },
+}
+
+fn valid_grid([nx, ny]: [usize; 2], vertices: usize, normals: usize, colors: usize) -> bool {
+    nx >= 2
+        && ny >= 2
+        && nx.checked_mul(ny) == Some(vertices)
+        && normals == vertices
+        && (colors == 0 || colors == vertices)
 }
 impl Shape {
+    /// Build a row-major surface from projected [x, y, depth] coordinates.
+    /// Derive view-space unit normals by central differences, with one-sided
+    /// differences at boundaries. A collapsed tangent uses a camera-facing
+    /// normal. Supply Grid directly when analytic normals are available.
+    pub fn lit_grid(
+        size: [usize; 2],
+        vertices: Vec<[f64; 3]>,
+        vertex_colors: Vec<[u8; 3]>,
+    ) -> std::result::Result<Self, String> {
+        let [nx, ny] = size;
+        if !valid_grid(size, vertices.len(), vertices.len(), vertex_colors.len())
+            || !vertices.iter().flatten().all(|x| x.is_finite())
+        {
+            return Err("invalid grid dimensions, vertices or colors".into());
+        }
+        let diff = |a: usize, b: usize| -> [f64; 3] {
+            std::array::from_fn(|j| vertices[b][j] - vertices[a][j])
+        };
+        let mut normals = Vec::with_capacity(vertices.len());
+        for y in 0..ny {
+            for x in 0..nx {
+                let k = y * nx + x;
+                let u = diff(
+                    k - usize::from(y > 0) * nx,
+                    k + usize::from(y + 1 < ny) * nx,
+                );
+                let v = diff(k - usize::from(x > 0), k + usize::from(x + 1 < nx));
+                let cross: [f64; 3] = std::array::from_fn(|j| {
+                    u[(j + 1) % 3] * v[(j + 2) % 3] - u[(j + 2) % 3] * v[(j + 1) % 3]
+                });
+                let len = cross[0].hypot(cross[1]).hypot(cross[2]);
+                if !len.is_finite() {
+                    return Err("nonfinite grid normal".into());
+                }
+                normals.push(if len == 0. {
+                    [0., 0., -1.]
+                } else {
+                    cross.map(|v| v / len)
+                });
+            }
+        }
+        Ok(Self::Grid {
+            size,
+            vertices,
+            normals,
+            vertex_colors,
+        })
+    }
     pub fn is_depth_tested(&self) -> bool {
         matches!(
             self,
-            Self::Mesh { .. } | Self::LitMesh { .. } | Self::SurfaceCurve { .. }
+            Self::Mesh { .. }
+                | Self::Grid { .. }
+                | Self::LitMesh { .. }
+                | Self::SurfaceCurve { .. }
         )
     }
 }

@@ -1,5 +1,6 @@
 //! Persistent production jobs. A job owns an immutable, self-contained manifest.
 //! Rooted references are resolved before dispatch. Workers never open author paths.
+pub(crate) mod author;
 mod clips;
 mod components;
 mod media;
@@ -49,6 +50,8 @@ pub struct Project {
     pub require_evidence: bool,
     #[serde(default = "one")]
     pub workers: usize,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub render_budget_mib: Option<usize>,
     #[serde(default)]
     pub accent: Option<[u8; 3]>,
     pub chapters: Vec<Chapter>,
@@ -85,6 +88,7 @@ struct Probe {
 impl Project {
     /// Resolve author files just once. Workers only receive immutable copies.
     pub fn resolve(mut input: Json, root: Option<&Path>) -> Result<Self> {
+        author::single(&mut input);
         if let Some(spec) = input.as_object_mut().and_then(|o| o.remove("sketch")) {
             if input.get("chapters").is_some() {
                 return Err(err("use sketch or chapters"));
@@ -117,7 +121,13 @@ impl Project {
             return Err(err("components must be a named object"));
         }
         if let Some(chapters) = input.get_mut("chapters").and_then(|x| x.as_array_mut()) {
-            for c in chapters {
+            if chapters.len() > 128 {
+                return Err(err("project exceeds 128 chapters"));
+            }
+            for i in 0..chapters.len() {
+                let (earlier, rest) = chapters.split_at_mut(i);
+                let c = &mut rest[0];
+                author::expand(c, earlier, &mut total)?;
                 if let Some(key) = c["component"].as_str() {
                     let item = presets
                         .get(key)
@@ -128,6 +138,14 @@ impl Project {
                     }
                     c["component"] = item.clone();
                 }
+                if c["plan"] == true {
+                    if c.get("plan_path").is_some() {
+                        return Err(err("use plan or plan_path"));
+                    }
+                    let path = author::sibling(c["path"].as_str().map(Path::new))?;
+                    c.as_object_mut().unwrap().remove("plan");
+                    c["plan_path"] = json!(path);
+                }
                 if let Some(path) = c.as_object_mut().and_then(|v| v.remove("plan_path")) {
                     if c.get("plan").is_some() {
                         return Err(err("use plan or plan_path"));
@@ -137,7 +155,11 @@ impl Project {
                     if total > 32 * 1024 * 1024 {
                         return Err(err("expanded project too large"));
                     }
-                    c["plan"] = read_json(&file)?;
+                    let plan = read_json(&file)?;
+                    if !plan.is_object() {
+                        return Err(err("expected a verification plan object in .plan.json"));
+                    }
+                    c["plan"] = plan;
                 }
                 if let Some(path) = c
                     .get_mut("component")
@@ -203,6 +225,11 @@ impl Project {
 
     pub fn parse(input: Json) -> Result<Self> {
         let p: Self = serde_json::from_value(input).map_err(err)?;
+        if p.render_budget_mib.is_some() {
+            noema_render::StreamConfig::default()
+                .with_budget_mib(p.render_budget_mib)
+                .map_err(err)?;
+        }
         if p.chapters.is_empty()
             || p.chapters.len() > 128
             || !(1..=4).contains(&p.workers)
@@ -663,6 +690,7 @@ fn chapter(p: &Project, i: usize, dir: &Path, clips: &clips::Clips) -> Result<Js
             meta["reused"] = json!(true);
             if let Some(fields) = meta.as_object_mut() {
                 fields.remove("reused_video");
+                fields.remove("stream");
             }
             return Ok(meta);
         }
@@ -681,7 +709,17 @@ fn chapter(p: &Project, i: usize, dir: &Path, clips: &clips::Clips) -> Result<Js
     let reused_video = clip
         .as_ref()
         .is_some_and(|key| clips.restore(key, &file).is_some());
+    let mut stream = None;
     if video && !reused_video {
+        let active = (p.chapters.len() - i / p.workers * p.workers).min(p.workers);
+        let mut config = noema_render::StreamConfig::default()
+            .with_budget_mib(p.render_budget_mib)
+            .map_err(err)?
+            .shared(active);
+        if let Program::Native(native) = &program {
+            config.scratch_per_worker = native.scratch_bytes(p.height())
+        }
+
         let markers = (p.chapters.len() == 1)
             .then(|| media::write_index(dir, p, [clock.frames as u64]))
             .transpose()?;
@@ -690,7 +728,7 @@ fn chapter(p: &Project, i: usize, dir: &Path, clips: &clips::Clips) -> Result<Js
                 Program::Lesson(ir, _) => Some(ir.as_ref()),
                 Program::Native(_) => None,
             };
-            let encode = noema_render::encode_plan(
+            let encode = noema_render::encode_plan_with_config(
                 noema_render::VideoPlan {
                     clock,
                     scene: if attempt == 0 { scene } else { None },
@@ -701,6 +739,7 @@ fn chapter(p: &Project, i: usize, dir: &Path, clips: &clips::Clips) -> Result<Js
                 &file,
                 None,
                 noema_render::VideoProfile::H264,
+                config,
                 |frame, buf| {
                     if cancelled(dir) {
                         return Err("cancelled".into());
@@ -718,7 +757,12 @@ fn chapter(p: &Project, i: usize, dir: &Path, clips: &clips::Clips) -> Result<Js
                 },
             );
             match encode {
-                Ok(()) => break,
+                Ok(report) => {
+                    let mut metrics = report.json();
+                    metrics["attempt"] = json!(attempt + 1);
+                    stream = Some(metrics);
+                    break;
+                }
                 Err(e) if attempt == 0 && !cancelled(dir) => {
                     store(dir, &format!("retry-{i}.json"), &e)?
                 }
@@ -731,6 +775,9 @@ fn chapter(p: &Project, i: usize, dir: &Path, clips: &clips::Clips) -> Result<Js
         hashes.insert(name.clone(), digest(&dir.join(name))?);
     }
     let mut result = json!({"id":ch.id,"frames":clock.frames,"duration":duration,"proof_times":thumb,"verification":meta,"reused":false});
+    if let Some(metrics) = stream {
+        result["stream"] = metrics;
+    }
     if reused_video {
         result["reused_video"] = json!(true);
     }

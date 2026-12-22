@@ -593,9 +593,20 @@ fn compact_independent_renders_verify_cached_clips_and_check_new_goals() {
             .join(r["structuredContent"]["job_id"].as_str().unwrap())
             .join("part-0.mp4")
     };
+    let stream = |r: &Value| {
+        let state: Value =
+            serde_json::from_slice(&fs::read(clip(r).with_file_name("state.json")).unwrap())
+                .unwrap();
+        state["chapters"][0]["stream"].clone()
+    };
+    let metrics = stream(&first);
+    assert_eq!(metrics["frames"], 10);
+    assert!(metrics["workers"].as_u64().unwrap() >= 1);
+    assert!(metrics["rgba_bytes"].as_u64().unwrap() <= 256 << 20);
     let bytes = fs::read(clip(&first)).unwrap();
     let second = c.call("make", request.clone());
     assert_eq!(second["structuredContent"]["reused_video"], 1, "{second}");
+    assert!(stream(&second).is_null());
     assert_eq!(bytes, fs::read(clip(&second)).unwrap());
     for result in [&first, &second] {
         fs::write(clip(result), b"corrupt").unwrap();
@@ -805,4 +816,209 @@ fn full_server_builds_and_patches_sketch_without_resending_source() {
     );
     assert_eq!(edit["structuredContent"]["frames"], 90, "{edit}");
     assert_eq!(edit["structuredContent"]["unverified"], 0, "{edit}");
+}
+
+#[test]
+fn authoring_batch_forks_once_preserving_targets_and_local_checks() {
+    let out = tempfile::tempdir().unwrap();
+    let mut client = Client::new(&["--output-dir", out.path().to_str().unwrap()]);
+    let res = client.call(
+        "build",
+        json!({"project":{"width":320,"fps":8,"require_evidence":true,"chapters":[
+            {"id":"a","kind":"rotation","seconds":1,"checks":[[0,"re",1,1e-10]]},
+            {"id":"b","from":"a","set":{"turns":2}},
+            {"id":"c","plot":"x^2","sweep":[0,2],"expect":4}
+        ]}}),
+    );
+    let first = &res["structuredContent"];
+    assert_eq!(first["status"], "done", "{res}");
+    assert_eq!(first["unverified"], 0);
+    let job = &first["job_id"];
+    let read = |id: &Value| -> Value {
+        serde_json::from_slice(
+            &fs::read(out.path().join(id.as_str().unwrap()).join("project.json")).unwrap(),
+        )
+        .unwrap()
+    };
+    let old = read(job);
+    assert_eq!(old["chapters"][0]["checks"], old["chapters"][1]["checks"]);
+    assert_eq!(old["chapters"][1]["component"]["turns"], 2.);
+    let mut compact = Client::new(&["--compact", "--output-dir", out.path().to_str().unwrap()]);
+    let edited = compact.call(
+        "edit",
+        json!({"job_id":job,"changes":{"a":{"caption":"Rotate"},"c":{"seconds":2}}}),
+    );
+    let new = &edited["structuredContent"]["job_id"];
+    assert_eq!(edited["structuredContent"]["reused"], 1, "{edited}");
+    assert_eq!(read(new)["chapters"][2]["sketch"]["expect"], 4);
+    assert_eq!(read(job), old);
+    for changes in [
+        json!({"a":{"seconds":2},"missing":{"seconds":3}}),
+        json!({"a":{"checks":[]}}),
+        json!({"c":{"expect":5}}),
+        json!({}),
+    ] {
+        let count = fs::read_dir(out.path()).unwrap().count();
+        let bad = client.call("patch", json!({"job_id":job,"changes":changes}));
+        assert_eq!(bad["isError"], true, "{bad}");
+        assert_eq!(fs::read_dir(out.path()).unwrap().count(), count);
+    }
+    let broken = client.call(
+        "patch",
+        json!({"job_id":job,"changes":{"a":{"phase":1.5},"b":{"turns":-2}}}),
+    );
+    let failed = &broken["structuredContent"];
+    assert_eq!(failed["failed_chapter"], "a", "{failed}");
+    let check = client.call("status", json!({"job_id":failed["job_id"],"chapter":"a"}));
+    assert_eq!(check["isError"], true, "{check}");
+    assert!(check["structuredContent"]["chapter"]["error"]["message"]
+        .as_str()
+        .unwrap()
+        .contains("actual"));
+    let subset = compact.call("inspect", json!({"job_id":new,"chapter":"b"}));
+    assert_eq!(
+        subset["structuredContent"]["chapter"]["math"], "passed",
+        "{subset}"
+    );
+    assert!(subset["structuredContent"].get("chapters").is_none());
+    assert_eq!(subset["content"].as_array().unwrap().len(), 1);
+}
+
+#[test]
+fn authoring_formula_is_identical_to_explicit_data_and_rejects_invalid_math() {
+    let out = tempfile::tempdir().unwrap();
+    let mut c = Client::new(&["--output-dir", out.path().to_str().unwrap()]);
+    let make = |c: &mut Client, component: Value| {
+        c.call("build",json!({"project":{"width":320,"fps":5,"chapters":[{"id":"one","component":component,"seconds":1}]}}))
+    };
+    for (kind, key) in [("surface", "heights"), ("image", "pixels")] {
+        let mut dense = json!({"kind":kind,"grid":8});
+        if kind == "image" {
+            dense["radius"] = json!([0, 4]);
+        }
+        let mut formula = dense.clone();
+        formula[key] = json!({"expr":"(x+y)/2","x":[0,1],"y":[0,1]});
+        dense[key] = json!((0..64)
+            .map(|i| ((i % 8) as f64 / 7. + (i / 8) as f64 / 7.) / 2.)
+            .collect::<Vec<_>>());
+        let a = make(&mut c, dense);
+        let b = make(&mut c, formula.clone());
+        let load = |r: &Value| {
+            assert_eq!(r["structuredContent"]["status"], "done", "{r}");
+            fs::read(
+                out.path()
+                    .join(r["structuredContent"]["job_id"].as_str().unwrap())
+                    .join("proof-0.png"),
+            )
+            .unwrap()
+        };
+        assert!(load(&a) == load(&b), "sampling mismatch");
+        for expr in ["sqrt(-1)", "x+missing", "1/0", "2", "x; bogus"] {
+            formula[key]["expr"] = json!(expr);
+            let bad = make(&mut c, formula.clone());
+            assert_eq!(bad["isError"], true, "{bad}");
+        }
+    }
+}
+
+#[test]
+fn authoring_variants_and_dsl_edits_are_simultaneous_and_unambiguous() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut c = Client::new(&["--output-dir", dir.path().to_str().unwrap()]);
+    let src = include_str!("../../../examples/probability.noema");
+    let source = src.replacen("scene \"", "scene \"seedAlpha seedBeta ", 1);
+    let a=c.call("build",json!({"project":{"chapters":[{"id":"x","source":source},{"id":"y","from":"x","set":[["seedAlpha","seedBeta"],["seedBeta","new"]]}]}}));
+    assert_eq!(a["structuredContent"]["status"], "done", "{a}");
+    let job = &a["structuredContent"]["job_id"];
+    let path = dir.path().join(job.as_str().unwrap()).join("project.json");
+    let copy: Value = serde_json::from_slice(&fs::read(path).unwrap()).unwrap();
+    assert!(copy["chapters"][1]["source"]
+        .as_str()
+        .unwrap()
+        .contains("seedBeta new "));
+    for ops in [
+        json!([["seedAlpha", ""], ["Alpha", ""]]),
+        json!([["no_such_name", "q"]]),
+        json!([["seed", "q"]]),
+        json!([]),
+    ] {
+        assert_eq!(
+            c.call("patch", json!({"job_id":job,"changes":{"x":ops}}))["isError"],
+            true
+        );
+    }
+}
+
+#[test]
+fn authoring_sibling_plan_is_explicit_required_rooted_and_persisted() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().to_str().unwrap();
+    let mut c = Client::new(&["--root", root, "--output-dir", root]);
+    let src = c.call("guide", json!({"topic":"eigenvector"}));
+    let plan = c.call("guide", json!({"topic":"plan"}));
+    let path = dir.path().join("example.plan.json");
+    fs::write(
+        dir.path().join("example.noema"),
+        src["content"][0]["text"].as_str().unwrap(),
+    )
+    .unwrap();
+    let args = json!({"path":"example.noema","plan":true});
+    assert_eq!(c.call("build", args.clone())["isError"], true);
+    fs::write(&path, "null").unwrap();
+    let mut compact = Client::new(&["--compact", "--root", root, "--output-dir", root]);
+    assert_eq!(compact.call("make", args.clone())["isError"], true);
+    assert_eq!(
+        c.call("build", args.clone())["isError"],
+        true,
+        "an explicit plan cannot be silently discarded"
+    );
+    fs::write(&path, plan["content"][0]["text"].as_str().unwrap()).unwrap();
+    let job = c.call("build", args);
+    let meta = &job["structuredContent"];
+    assert_eq!(meta["status"], "done", "{job}");
+    assert_eq!(meta["unverified"], 0);
+    assert!(meta.get("completed").is_none());
+    let manifest = dir
+        .path()
+        .join(meta["job_id"].as_str().unwrap())
+        .join("project.json");
+    let snapshot: Value = serde_json::from_slice(&fs::read(manifest).unwrap()).unwrap();
+    assert!(snapshot["chapters"][0]["plan"]["goals"].is_array());
+    let multiple = c.call(
+        "build",
+        json!({"project":{"chapters":[{"id":"a","path":"example.noema","plan":true}]}}),
+    );
+    assert_eq!(multiple["structuredContent"]["unverified"], 0);
+    assert_eq!(c.call("build",json!({"project":{"chapters":[{"id":"a","path":"example.noema","plan":true,"plan_path":"example.plan.json"}]}}))["isError"],true);
+    fs::remove_file(path).unwrap();
+    let again = c.call("build", json!({"job_id":meta["job_id"]}));
+    assert_eq!(again["structuredContent"]["unverified"], 0, "{again}");
+}
+
+#[test]
+fn authoring_guide_gives_a_small_discoverable_path_on_both_servers() {
+    let dir = tempfile::tempdir().unwrap();
+    for compact in [false, true] {
+        let mut args = vec!["--output-dir", dir.path().to_str().unwrap()];
+        if compact {
+            args.push("--compact")
+        }
+        let mut c = Client::new(&args);
+        let reply = c.call(
+            if compact { "inspect" } else { "guide" },
+            json!({"topic":"author"}),
+        );
+        let guide = reply["content"][0]["text"].as_str().unwrap();
+        assert!(
+            guide.contains("changes") && guide.contains("expr") && guide.len() < 1300,
+            "{guide}"
+        );
+        let tools = c.request("tools/list", json!({}));
+        for t in tools["tools"].as_array().unwrap() {
+            let schema = &t["inputSchema"];
+            assert_eq!(schema["type"], "object");
+            assert_eq!(schema["additionalProperties"], false);
+            assert!(schema.get("$defs").is_none(), "{}", t["name"]);
+        }
+    }
 }

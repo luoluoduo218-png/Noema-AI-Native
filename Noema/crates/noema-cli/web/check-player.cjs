@@ -48,7 +48,28 @@ async function main() {
   assert.deepEqual(at(4, 3), red);
   assert.deepEqual(at(3, 5), green);
   assert.deepEqual(at(7, 5), blue);
-  console.log('Noema player depth and HUD regression passed.');
+  // A row-major rectangular grid with varying vertex albedo must survive
+  // parsing, midpoint evaluation and the shared depth pass in the web player.
+  const grid = {
+    kind: 'grid', size: [3, 2],
+    vertices: [[0, 0, 0], [8, 0, 0], [16, 0, 0], [0, 16, 0], [8, 16, 0], [16, 16, 0]],
+    normals: Array(6).fill([0, 0, -1]),
+    vertex_colors: Array(6).fill([50, 10, 220]),
+  };
+  const load = shape => {
+    const input = Buffer.from(JSON.stringify({ ...scene, tracks: [track('grid', 1, shape, blue)] }));
+    const ptr = player.reserve_scene(input.length);
+    new Uint8Array(player.memory.buffer, ptr, input.length).set(input);
+    assert(player.load_scene());
+    assert(player.render_at(0.5, 0, -1, ...viewport));
+    assert(player.depth_ptr());
+    return Buffer.from(new Uint8Array(player.memory.buffer, player.depth_ptr(), 16 * 16 * 4));
+  };
+  const { size, ...meshData } = grid;
+  const ref = load({ ...meshData, kind: 'lit_mesh', faces: [[0, 1, 3], [1, 4, 3], [1, 2, 4], [2, 5, 4]] });
+  assert.equal(ref[3], 255);
+  assert.deepEqual(load(grid), ref);
+  console.log('Noema player depth, grid and HUD regression passed.');
 }
 
 main().catch(error => {

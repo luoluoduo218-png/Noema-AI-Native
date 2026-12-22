@@ -126,6 +126,12 @@ pub fn validate(ir: &ResolvedScene) -> Result<()> {
                 Shape::Mesh { vertices, faces } => {
                     faces.iter().flatten().any(|&i| i >= vertices.len())
                 }
+                Shape::Grid {
+                    size,
+                    vertices,
+                    normals,
+                    vertex_colors,
+                } => !crate::valid_grid(*size, vertices.len(), normals.len(), vertex_colors.len()),
                 Shape::LitMesh {
                     vertices,
                     faces,
