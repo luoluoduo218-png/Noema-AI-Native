@@ -1,0 +1,12 @@
+{
+  "system": "ProductName:\t\tmacOS\nProductVersion:\t\t27.2.1\nBuildVersion:\t\t26B131\n",
+  "arch": "arm64",
+  "cpu": "Apple M6",
+  "cpu_cores": 12,
+  "gpu_cores": 12,
+  "unified_bytes": 25769803776,
+  "manim": "0.22.1",
+  "pycairo": "1.29.2",
+  "gpu": "Apple M6 OpenGL",
+  "encoder": "PyAV libx264 veryfast CRF 16 yuv420p"
+}
