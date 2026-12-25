@@ -2,6 +2,8 @@
 
 [Noema 0.5.2 study](benchmarks/fourier-0.5.2/) · [Manim 0.22.1 baseline](comparison-data/) · [Reproduction script](compare.py)
 
+Both runs used the **same animation prompt** and **GPT-6.3 Astra** with **medium reasoning effort**.
+
 In this 11-minute Fourier benchmark, Noema used **39.87% fewer total tokens** and took **24.09% less time** to complete production than Manim. Noema’s recorded export throughput was **3.72×** Manim’s.
 
 Both films cover nine chapters at 1920 × 1080 and 30 fps. Total tokens include cached input, which accounts for nearly all of the difference in token counts. The percentage does not measure cost savings.
