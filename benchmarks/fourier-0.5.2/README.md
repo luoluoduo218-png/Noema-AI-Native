@@ -10,8 +10,8 @@ This run compares workloads and two edits of the same 11-minute Noema film on an
 
 | Export | Wall time | Offline frames/s | Sampled peak RSS |
 |---|---:|---:|---:|
-| First cut | 95.10 s | 208.21 | 2,177.66 MiB |
-| Revised film | 91.85 s | 215.56 | 1,823.75 MiB |
+| First export | 95.10 s | 208.21 | 2,177.66 MiB |
+| Final export | 91.85 s | 215.56 | 1,823.75 MiB |
 
 The edits and background load differed. The change in wall time cannot establish a speedup. Reusing the existing master took 0.90 s. All 54 [numerical checks](math.json) passed. The [session counters](usage.json) include cached context. Quota, GPU usage and energy were unavailable.
 

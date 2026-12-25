@@ -16,7 +16,9 @@ Each point on the left selects a circle on the right. Color tracks the correspon
 
 ## Forty-Four Years to Meet at Dusk
 
-A branching tree counts possible letters. A staircase traces successive values of a map. The last scene turns the calculated time into a meeting beside a lake. These frames come from the original 11-minute, 11-second Chinese-language film.
+The film tells the story of a love letter from the OpenAI EIM-1 agent experiment. How can two symbols, “early” and “late,” encode a time to meet?
+
+Each symbol splits the remaining interval in the golden ratio and selects one of the two parts. This recursive subdivision encodes the meeting time in the letter. The film traces how the Fibonacci sequence counts the possible letters of a given duration and how a repeating pattern leads to a limit of 7:30 p.m.
 
 | Counting paths · 05:27 | Iterating a map · 07:25 | Meeting at dusk · 10:25 |
 |:---:|:---:|:---:|
@@ -26,7 +28,7 @@ A branching tree counts possible letters. A staircase traces successive values o
 
 **Noema 0.5.2 vs. Manim 0.22.1** · [Methods and measurements](BENCHMARK.md) · [Production CSV](benchmarks/fourier-0.5.2/production-comparison.csv) · [26 stress comparisons](benchmarks/fourier-0.5.2/comparison.csv)
 
-Both films cover nine chapters in **11 minutes at 1920 × 1080 and 30 fps**. The revised Noema film took **91.85 s** to export and verify. The original Manim chapter jobs totaled **341.28 s**. The recorded throughput ratio was **3.72×**. Noema used **17.79% fewer output tokens** over the complete production turn.
+Both films cover nine chapters in **11 minutes at 1920 × 1080 and 30 fps**. Noema exported and verified the film in **91.85 s**. Manim’s nine chapter jobs totaled **341.28 s**. The recorded throughput ratio was **3.72×**. Noema used **17.79% fewer output tokens** over the complete production turn.
 
 | Metric | Noema 0.5.2 | Manim 0.22.1 | Noema relative to Manim |
 |---|---:|---:|---:|
@@ -48,7 +50,7 @@ Of **26 shared stress cases**, Noema had the lower median in **22**. Manim had t
 |:---:|:---:|:---:|
 | [![Moving pen at the end of a chain of Fourier circles](gallery/fourier-19.jpg)](gallery/fourier-19.jpg) | [![Moonlit landscape with magnitude, phase, mask and reconstruction](gallery/fourier-33.jpg)](gallery/fourier-33.jpg) | [![Three temperature peaks above a synchronized floor map](gallery/fourier-38.jpg)](gallery/fourier-38.jpg) |
 
-These frames come from the revised English Noema film. The two showcase films above are separate from the benchmark. Select any frame to inspect the full-resolution image.
+These frames come from the English Noema film. The two showcase films above are separate from the benchmark. Select any frame to inspect the full-resolution image.
 
 [Noema production report](benchmarks/fourier-0.5.2/report.md) · [54 numerical checks](benchmarks/fourier-0.5.2/math.json) · [Historical Manim records](comparison-data/) · [Manim film](https://raw.githubusercontent.com/luoluoduo218-png/Noema-AI-Native/main/comparison-videos/Manim-Fourier.mp4)
 

@@ -2,7 +2,7 @@
 
 [Noema 0.5.2 study](benchmarks/fourier-0.5.2/) · [Manim 0.22.1 baseline](comparison-data/) · [Reproduction script](compare.py)
 
-Both films cover nine chapters in **11 minutes at 1920 × 1080 and 30 fps**. The revised Noema film took **91.85 s** to export and verify. The original Manim chapter jobs totaled **341.28 s**. The recorded throughput ratio was **3.72×**. Noema used **17.79% fewer output tokens** over the complete production turn.
+Both films cover nine chapters in **11 minutes at 1920 × 1080 and 30 fps**. Noema exported and verified the film in **91.85 s**. Manim’s nine chapter jobs totaled **341.28 s**. The recorded throughput ratio was **3.72×**. Noema used **17.79% fewer output tokens** over the complete production turn.
 
 | Metric | Noema 0.5.2 | Manim 0.22.1 | Noema relative to Manim |
 |---|---:|---:|---:|
@@ -23,8 +23,8 @@ These are separate Apple M6 productions. Noema includes the final decode check i
 The Noema session ran on December 25, 2026, and the archived Manim session on December 16, 2026. The comparison was assembled after the independent Noema production. No Manim scenes were rerendered. Each complete turn includes the final reply and excludes follow-up publication work. The two model configurations were not independently matched.
 
 - **Tokens.** All [77 Noema events](benchmarks/fourier-0.5.2/events.csv) and [112 Manim events](comparison-data/manim-events.csv) sum to their respective [Noema](benchmarks/fourier-0.5.2/tokens.json) and [Manim](comparison-data/tokens.json) counters. The earlier [Noema snapshot](benchmarks/fourier-0.5.2/usage.json) stopped before the final reply at 40,584 output tokens. The complete turn ended at 42,087. Reasoning is included once. Cached tokens count toward total context processed. Neither price nor quota can be inferred.
-- **Time.** Noema reached its first complete export at approximately 734.6 s. The revised master finished at approximately 908.3 s. The complete turn lasted 1,053.540 s including checks and reporting. The corresponding Manim turn lasted 1,387.940 s. Noema stress tests overlapped other work. Do not add these intervals.
-- **Export.** The first Noema cut took 95.10 s and the revised cut took 91.85 s. Only the revised cut enters the table. The 0.90 s cached retrieval and the separate highlight reel are excluded. The throughput denominator uses 19,800 frames. Noema used FFmpeg libx264 fast, Manim used PyAV libx264 veryfast, both at CRF 16 with yuv420p.
+- **Time.** Noema reached its first complete export at approximately 734.6 s. The final master finished at approximately 908.3 s. The complete turn lasted 1,053.540 s including checks and reporting. The corresponding Manim turn lasted 1,387.940 s. Noema stress tests overlapped other work. Do not add these intervals.
+- **Export.** The table uses the full 91.85 s export of the delivered Noema film. The earlier 95.10 s export is listed separately in the [run report](benchmarks/fourier-0.5.2/report.md). The 0.90 s cached retrieval and the separate highlight reel are excluded. The throughput denominator uses 19,800 frames. Noema used FFmpeg libx264 fast, Manim used PyAV libx264 veryfast, both at CRF 16 with yuv420p.
 - **Memory.** Noema reports sampled summed RSS across the command and its descendants at approximately 0.4 s intervals. Shared pages may be counted more than once. Manim records the maximum reported chapter RSS. These values cannot establish which engine requires less memory.
 
 [Export records](benchmarks/fourier-0.5.2/performance.csv) · [Manim jobs](comparison-data/performance.csv) · [Noema environment](benchmarks/fourier-0.5.2/environment.json) · [Manim environment](comparison-data/environment.json)
