@@ -1,0 +1,9 @@
+{
+  "hardware": "Apple M6, 12 CPU cores, 12 GPU cores, 24 GiB unified memory",
+  "system": "ProductName:\t\tmacOS\nProductVersion:\t\t27.3\nBuildVersion:\t\t26C62",
+  "rust": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+  "noema": "noema 0.5.2",
+  "measured_executable_sha256": "4cd554c4f14fb17ce78f273d1131b3d6c3d7ceabd15faf1e1a5b78225a877b76",
+  "ffmpeg": "ffmpeg version 9.0.2 Copyright (c) 2000-2026 the FFmpeg developers",
+  "python_packages": "imageio-ffmpeg==0.8.2\nnumpy==2.5.5\npillow==13.0.0\npsutil==7.2.2\nscipy==1.18.1"
+}

@@ -1,0 +1,12 @@
+{
+  "timestamp": "2026-12-25T12:05:00.359Z",
+  "input_tokens": 5183997,
+  "cached_input_tokens": 5076948,
+  "cache_write_input_tokens": 0,
+  "output_tokens": 40584,
+  "reasoning_output_tokens": 1292,
+  "total_tokens": 5224581,
+  "uncached": 107049,
+  "tool_output_bytes": 5805483,
+  "scope": "Production session through the recorded snapshot. Reasoning is included in output. Publication work excluded."
+}

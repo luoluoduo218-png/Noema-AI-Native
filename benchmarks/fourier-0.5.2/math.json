@@ -1,0 +1,380 @@
+{
+  "Euler max norm": {
+    "value": 0.0,
+    "reference": 0.0,
+    "tolerance": 1e-14,
+    "absolute_error": 0.0,
+    "passed": true
+  },
+  "square b1": {
+    "value": 1.2732395447351628,
+    "reference": 1.2732395447351628,
+    "tolerance": 1e-12,
+    "absolute_error": 0.0,
+    "passed": true
+  },
+  "square b2": {
+    "value": 7.071258840557644e-17,
+    "reference": 0.0,
+    "tolerance": 1e-12,
+    "absolute_error": 7.071258840557644e-17,
+    "passed": true
+  },
+  "square b3": {
+    "value": 0.4244131815783875,
+    "reference": 0.4244131815783876,
+    "tolerance": 1e-12,
+    "absolute_error": 1.1102230246251565e-16,
+    "passed": true
+  },
+  "square b4": {
+    "value": -4.0795589708503986e-17,
+    "reference": 0.0,
+    "tolerance": 1e-12,
+    "absolute_error": 4.0795589708503986e-17,
+    "passed": true
+  },
+  "square b5": {
+    "value": 0.2546479089470325,
+    "reference": 0.25464790894703254,
+    "tolerance": 1e-12,
+    "absolute_error": 5.551115123125783e-17,
+    "passed": true
+  },
+  "square b6": {
+    "value": 4.12800014990024e-18,
+    "reference": 0.0,
+    "tolerance": 1e-12,
+    "absolute_error": 4.12800014990024e-18,
+    "passed": true
+  },
+  "square b7": {
+    "value": 0.18189136353359456,
+    "reference": 0.18189136353359467,
+    "tolerance": 1e-12,
+    "absolute_error": 1.1102230246251565e-16,
+    "passed": true
+  },
+  "square b8": {
+    "value": -2.9157729802594573e-16,
+    "reference": 0.0,
+    "tolerance": 1e-12,
+    "absolute_error": 2.9157729802594573e-16,
+    "passed": true
+  },
+  "square b9": {
+    "value": 0.1414710605261293,
+    "reference": 0.1414710605261292,
+    "tolerance": 1e-12,
+    "absolute_error": 8.326672684688674e-17,
+    "passed": true
+  },
+  "square b10": {
+    "value": -4.635584236840967e-16,
+    "reference": 0.0,
+    "tolerance": 1e-12,
+    "absolute_error": 4.635584236840967e-16,
+    "passed": true
+  },
+  "square b11": {
+    "value": 0.11574904952137823,
+    "reference": 0.11574904952137843,
+    "tolerance": 1e-12,
+    "absolute_error": 2.0816681711721685e-16,
+    "passed": true
+  },
+  "Gibbs limiting fraction": {
+    "value": 0.08948987223608362,
+    "reference": 0.089489872236,
+    "tolerance": 1e-11,
+    "absolute_error": 8.362754932988992e-14,
+    "passed": true
+  },
+  "Gibbs peak N=5": {
+    "value": 1.1823282088576053,
+    "reference": 1.1823282088576055,
+    "tolerance": 1e-11,
+    "absolute_error": 2.220446049250313e-16,
+    "passed": true
+  },
+  "peak derivative N=5": {
+    "value": 0.0,
+    "reference": 0.0,
+    "tolerance": 1e-09,
+    "absolute_error": 0.0,
+    "passed": true
+  },
+  "Gibbs peak N=10": {
+    "value": 1.179814019618836,
+    "reference": 1.1798140196188358,
+    "tolerance": 1e-11,
+    "absolute_error": 2.220446049250313e-16,
+    "passed": true
+  },
+  "peak derivative N=10": {
+    "value": 1.4135798584282297e-16,
+    "reference": 0.0,
+    "tolerance": 1e-09,
+    "absolute_error": 1.4135798584282297e-16,
+    "passed": true
+  },
+  "Gibbs peak N=20": {
+    "value": 1.1791881366086006,
+    "reference": 1.1791881366086003,
+    "tolerance": 1e-11,
+    "absolute_error": 2.220446049250313e-16,
+    "passed": true
+  },
+  "peak derivative N=20": {
+    "value": -4.240739575284689e-16,
+    "reference": 0.0,
+    "tolerance": 1e-09,
+    "absolute_error": 4.240739575284689e-16,
+    "passed": true
+  },
+  "Gibbs peak N=50": {
+    "value": 1.1790130793104288,
+    "reference": 1.179013079310429,
+    "tolerance": 1e-11,
+    "absolute_error": 2.220446049250313e-16,
+    "passed": true
+  },
+  "peak derivative N=50": {
+    "value": 2.8271597168564594e-16,
+    "reference": 0.0,
+    "tolerance": 1e-09,
+    "absolute_error": 2.8271597168564594e-16,
+    "passed": true
+  },
+  "Gibbs peak N=100": {
+    "value": 1.1789880778995545,
+    "reference": 1.1789880778995547,
+    "tolerance": 1e-11,
+    "absolute_error": 2.220446049250313e-16,
+    "passed": true
+  },
+  "peak derivative N=100": {
+    "value": -1.710431628698158e-14,
+    "reference": 0.0,
+    "tolerance": 1e-09,
+    "absolute_error": 1.710431628698158e-14,
+    "passed": true
+  },
+  "Gibbs peak N=500": {
+    "value": 1.178980077805651,
+    "reference": 1.1789800778056512,
+    "tolerance": 1e-11,
+    "absolute_error": 2.220446049250313e-16,
+    "passed": true
+  },
+  "peak derivative N=500": {
+    "value": -5.2302454761844496e-15,
+    "reference": 0.0,
+    "tolerance": 1e-09,
+    "absolute_error": 5.2302454761844496e-15,
+    "passed": true
+  },
+  "Gibbs peak N=1000": {
+    "value": 1.1789798278055101,
+    "reference": 1.1789798278055101,
+    "tolerance": 1e-11,
+    "absolute_error": 0.0,
+    "passed": true
+  },
+  "peak derivative N=1000": {
+    "value": -1.2213329976819906e-13,
+    "reference": 0.0,
+    "tolerance": 1e-09,
+    "absolute_error": 1.2213329976819906e-13,
+    "passed": true
+  },
+  "whale RMS 1": {
+    "value": 191.7895051416896,
+    "reference": 191.7895051416894,
+    "tolerance": 1e-09,
+    "absolute_error": 1.9895196601282805e-13,
+    "passed": true
+  },
+  "whale RMS 3": {
+    "value": 84.15240629746837,
+    "reference": 84.15240629746847,
+    "tolerance": 1e-09,
+    "absolute_error": 9.947598300641403e-14,
+    "passed": true
+  },
+  "whale RMS 5": {
+    "value": 60.28852976122779,
+    "reference": 60.288529761227814,
+    "tolerance": 1e-09,
+    "absolute_error": 2.1316282072803006e-14,
+    "passed": true
+  },
+  "whale RMS 10": {
+    "value": 35.82823850377003,
+    "reference": 35.82823850377002,
+    "tolerance": 1e-09,
+    "absolute_error": 1.4210854715202004e-14,
+    "passed": true
+  },
+  "whale RMS 25": {
+    "value": 10.41308468210198,
+    "reference": 10.41308468210198,
+    "tolerance": 1e-09,
+    "absolute_error": 0.0,
+    "passed": true
+  },
+  "whale RMS 50": {
+    "value": 3.6391008708009536,
+    "reference": 3.639100870800954,
+    "tolerance": 1e-09,
+    "absolute_error": 4.440892098500626e-16,
+    "passed": true
+  },
+  "whale RMS 100": {
+    "value": 1.2586108995293301,
+    "reference": 1.25861089952933,
+    "tolerance": 1e-09,
+    "absolute_error": 2.220446049250313e-16,
+    "passed": true
+  },
+  "whale RMS 250": {
+    "value": 0.19799022943722927,
+    "reference": 0.19799022943722755,
+    "tolerance": 1e-09,
+    "absolute_error": 1.7208456881689926e-15,
+    "passed": true
+  },
+  "whale RMS 500": {
+    "value": 0.052075161636569424,
+    "reference": 0.052075161636568966,
+    "tolerance": 1e-09,
+    "absolute_error": 4.579669976578771e-16,
+    "passed": true
+  },
+  "whale RMS 1000": {
+    "value": 0.013231727980908848,
+    "reference": 0.013231727980906494,
+    "tolerance": 1e-09,
+    "absolute_error": 2.3540197569005272e-15,
+    "passed": true
+  },
+  "signed mode -9": {
+    "value": -9.0,
+    "reference": -9.0,
+    "tolerance": 1e-10,
+    "absolute_error": 0.0,
+    "passed": true
+  },
+  "signed mode 9": {
+    "value": 9.0,
+    "reference": 9.0,
+    "tolerance": 1e-10,
+    "absolute_error": 0.0,
+    "passed": true
+  },
+  "amplitude 2": {
+    "value": 1.0,
+    "reference": 1.0,
+    "tolerance": 1e-12,
+    "absolute_error": 0.0,
+    "passed": true
+  },
+  "phase residual 2": {
+    "value": 1.3758774977327797e-16,
+    "reference": 0.0,
+    "tolerance": 1e-12,
+    "absolute_error": 1.3758774977327797e-16,
+    "passed": true
+  },
+  "amplitude 5": {
+    "value": 0.6000000000000001,
+    "reference": 0.6,
+    "tolerance": 1e-12,
+    "absolute_error": 1.1102230246251565e-16,
+    "passed": true
+  },
+  "phase residual 5": {
+    "value": 2.050548590038742e-16,
+    "reference": 0.0,
+    "tolerance": 1e-12,
+    "absolute_error": 2.050548590038742e-16,
+    "passed": true
+  },
+  "amplitude 9": {
+    "value": 0.30000000000000004,
+    "reference": 0.3,
+    "tolerance": 1e-12,
+    "absolute_error": 5.551115123125783e-17,
+    "passed": true
+  },
+  "phase residual 9": {
+    "value": 1.87974738361009e-16,
+    "reference": 0.0,
+    "tolerance": 1e-12,
+    "absolute_error": 1.87974738361009e-16,
+    "passed": true
+  },
+  "box tent max error": {
+    "value": 2.220446049250313e-16,
+    "reference": 0.0,
+    "tolerance": 1e-12,
+    "absolute_error": 2.220446049250313e-16,
+    "passed": true
+  },
+  "2D round trip": {
+    "value": 5.618947909256204e-16,
+    "reference": 0.0,
+    "tolerance": 1e-12,
+    "absolute_error": 5.618947909256204e-16,
+    "passed": true
+  },
+  "conjugate residual": {
+    "value": 1.016845989170083e-12,
+    "reference": 0.0,
+    "tolerance": 1e-08,
+    "absolute_error": 1.016845989170083e-12,
+    "passed": true
+  },
+  "boundary": {
+    "value": 1.6447209964069218e-16,
+    "reference": 0.0,
+    "tolerance": 1e-12,
+    "absolute_error": 1.6447209964069218e-16,
+    "passed": true
+  },
+  "L2 energy growth": {
+    "value": 0.0,
+    "reference": 0.0,
+    "tolerance": 1e-10,
+    "absolute_error": 0.0,
+    "passed": true
+  },
+  "peak growth": {
+    "value": 0.0,
+    "reference": 0.0,
+    "tolerance": 1e-10,
+    "absolute_error": 0.0,
+    "passed": true
+  },
+  "rod boundary": {
+    "value": 8.572527594031472e-16,
+    "reference": 0.0,
+    "tolerance": 1e-12,
+    "absolute_error": 8.572527594031472e-16,
+    "passed": true
+  },
+  "mode 3 to 1 log decay": {
+    "value": 9.000000000000002,
+    "reference": 9.0,
+    "tolerance": 1e-11,
+    "absolute_error": 1.7763568394002505e-15,
+    "passed": true
+  },
+  "PDE finite difference relative residual": {
+    "value": 0.000908642617233971,
+    "reference": 0.0,
+    "tolerance": 0.003,
+    "absolute_error": 0.000908642617233971,
+    "passed": true
+  }
+}

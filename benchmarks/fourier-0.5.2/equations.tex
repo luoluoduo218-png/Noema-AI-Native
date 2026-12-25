@@ -1,0 +1,24 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\begin{document}
+\section*{Fourier Analysis}
+\begin{align*}
+z&=e^{i\theta}=\cos\theta+i\sin\theta \\
+S_N(x)&=\frac{4}{\pi}\sum_{k=0}^{N-1}\frac{\sin((2k+1)x)}{2k+1} \\
+x_1&=\frac{\pi}{2N},\qquad
+\lim_{N\to\infty}\frac{S_N(x_1)-1}{2}=\frac{1}{\pi}\int_0^\pi\frac{\sin t}{t}\,dt-\frac12\\
+z(t)&=x(t)+iy(t),\quad c_n=\int_0^1 z(t)e^{-2\pi int}\,dt \\
+z_N(t)&=c_0+\sum_{n\in S_N\setminus\{0\}}c_ne^{2\pi int} \\
+f(t)&=\sin(4\pi t)+0.6\sin(10\pi t)+0.3\cos(18\pi t)\\
+F_T(\xi)&=\frac1T\int_0^T f(t)e^{-2\pi i\xi t}\,dt,\quad T=1\\
+(f*g)(t)&=\int_{-\infty}^{\infty} f(\tau)g(t-\tau)\,d\tau\\
+\mathcal F\{f*g\}&=\mathcal F\{f\}\,\mathcal F\{g\}\\
+F(u,v)&=\iint f(x,y)e^{-2\pi i(ux+vy)}\,dx\,dy\\
+\frac{\partial u}{\partial t}&=\alpha\frac{\partial^2u}{\partial x^2},\quad
+u(x,t)=\sum_{n=1}^{\infty}b_n\sin\left(\frac{n\pi x}L\right)e^{-\alpha(n\pi/L)^2t}\\
+\frac{\partial u}{\partial t}&=\alpha\left(\frac{\partial^2 u}{\partial x^2}+\frac{\partial^2u}{\partial y^2}\right),\quad
+b_{mn}(t)=b_{mn}(0)e^{-\alpha\pi^2(m^2+n^2)t}
+\end{align*}
+For the drawing, $S_N$ contains DC and the $N$ largest nonzero-frequency coefficients by magnitude.
+The square-wave partial sum also uses $S_N$ locally. The heat examples use $L=1$ and $\alpha=0.032$.
+\end{document}
