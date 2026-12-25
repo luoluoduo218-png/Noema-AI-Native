@@ -1,50 +1,46 @@
 # Noema AI-Native
 
-Noema is a Rust engine for creating mathematical animations with code or an AI agent. Describe the mathematics, set the timing, then compile the lesson into a scene you can inspect at any frame. The same scene drives layout checks, an interactive browser player and video export.
+**[Noema 0.5.2 · Latest release](https://github.com/luoluoduo218-png/Noema-AI-Native/releases/tag/v0.5.2)** · [0.5.2 source](https://github.com/luoluoduo218-png/Noema-AI-Native/tree/6c9016269c29edfc8ddaef594a9bec1db31cfef5/Noema) · [Fourier results](benchmarks/fourier-0.5.2/) · [Stress tests](benchmarks/fourier-0.5.2/stress.csv)
 
-[Try the offline player](https://raw.githubusercontent.com/luoluoduo218-png/Noema-AI-Native/main/Noema/demo/secant.html) · [Watch the short demo](https://raw.githubusercontent.com/luoluoduo218-png/Noema-AI-Native/main/Noema/demo/secant.mp4) · [Source](Noema/) · [MCP setup](Noema/README.md#connect-an-ai-agent) · [Fourier benchmark](#fourier-benchmark)
+Noema is a Rust engine for creating mathematical animations with code or an AI agent. The 0.5.2 release is distributed as source. The release page includes the Fourier data archive.
+
+## Fourier benchmark · 0.5.2
+
+On an Apple M6 with 24 GiB unified memory, the revised **11-minute, 1080p30** film rendered and passed decode verification in **91.85 seconds**. The first cut took 95.10 seconds. These were different edits. This run measured Noema only.
+
+| Measurement | Result |
+|---|---:|
+| Decoded frames | 19,800 |
+| Offline throughput | 215.56 frames/s |
+| Sampled peak process-tree RSS | 1,823.75 MiB |
+| Numerical checks | 54 passed |
+| Stress exports | 81 completed |
+
+The suite covered 5,000 linked circles and vectors, curves with 100,000 samples, 512 × 512 lit surfaces, 100,000 particles, formula transformations, 1024 × 1024 FFT filtering and 200 tracked labels. Each case ran three times at 1080p60 for five seconds. See the [full report](benchmarks/fourier-0.5.2/report.md) for timing boundaries, AI usage and the limits of each test.
+
+## Build from source
+
+Use the [verified 0.5.2 SDK](https://github.com/luoluoduo218-png/Noema-AI-Native/tree/6c9016269c29edfc8ddaef594a9bec1db31cfef5/Noema) with Rust 1.100.0 and a native linker. MP4 export requires FFmpeg with libx264. The commands below select the exact release source independently of the default branch.
+
+~~~sh
+git clone --filter=blob:none --sparse --branch release/0.5.2 https://github.com/luoluoduo218-png/Noema-AI-Native.git
+cd Noema-AI-Native
+git sparse-checkout set Noema
+git checkout --detach 6c9016269c29edfc8ddaef594a9bec1db31cfef5
+cd Noema
+cargo build --locked --release --bin noema
+./target/release/noema --version
+~~~
+
+## Interactive example from the earlier edition
+
+[Try the offline player](https://raw.githubusercontent.com/luoluoduo218-png/Noema-AI-Native/main/Noema/demo/secant.html) · [Watch the short demo](https://raw.githubusercontent.com/luoluoduo218-png/Noema-AI-Native/main/Noema/demo/secant.mp4) · [MCP setup](Noema/README.md#connect-an-ai-agent)
 
 [![A secant approaches a tangent as the player updates both slopes](Noema/demo/secant.png)](Noema/demo/secant.html)
 
 Download the HTML file and open it locally. Drag the timeline to **5.7 seconds**. The two points look almost identical, but the secant slope is still **1.01** and the tangent slope is **1.00**. Pause and open **Frame readings** to inspect the values.
 
-## Noema 0.3.0-dev.2
-
-[Download Noema](#download-noema) or [build from source](#build-from-source) to define a surface with a formula, reuse a chapter with different parameters, or revise several chapters in one request. The CPU renderer now streams frames in order under a memory budget and supports image layers, point batches and lit grids. [Try the authoring examples](Noema/docs/authoring.md).
-
-## Download Noema
-
-Download **v0.3.0-dev.2**, the development build used in the Fourier benchmark. Extract the entire ZIP, then open the launcher or try `demo/secant.html` offline.
-
-| Platform | Prebuilt package | Double-click after unzipping |
-|---|---|---|
-| Windows x64 · Intel or AMD | [Download Windows x64 ZIP](https://github.com/luoluoduo218-png/Noema-AI-Native/releases/download/v0.3.0-dev.2/Noema-0.3.0-dev.2-Windows-x64.zip) | `Preview.cmd` |
-| macOS · Apple silicon | [Download macOS arm64 ZIP](https://github.com/luoluoduo218-png/Noema-AI-Native/releases/download/v0.3.0-dev.2/Noema-0.3.0-dev.2-macOS-arm64.zip) | `Preview.command` |
-
-No Rust installation is needed. MP4 export requires FFmpeg with libx264. The Windows preview is unsigned and has not been tested on Windows. The macOS build is not notarized. See [release notes and checksums](https://github.com/luoluoduo218-png/Noema-AI-Native/releases/tag/v0.3.0-dev.2).
-
-## Build from source
-
-Install [Rust with rustup](https://rustup.rs/) and a native linker. For MP4 export, install FFmpeg with libx264. The HTML preview works without FFmpeg. The commands below use a Unix shell.
-
-~~~sh
-git clone --depth 1 --filter=blob:none --sparse https://github.com/luoluoduo218-png/Noema-AI-Native.git
-cd Noema-AI-Native
-git sparse-checkout set Noema
-cd Noema
-mkdir -p build
-./noema preview skills/noema-pedagogy/examples/secant-sweep.noema -o build/secant.html
-~~~
-
-Open `build/secant.html` in a browser. The first run builds the CLI using the pinned Rust toolchain. This checkout skips the large benchmark videos.
-
-~~~sh
-./noema export skills/noema-pedagogy/examples/secant-sweep.noema -o build/secant.mp4 --width 960 --fps 30
-~~~
-
-Edit [the lesson](Noema/skills/noema-pedagogy/examples/secant-sweep.noema) and change the final gap from `0.02` to `0.2`. Preview again to see the final slope rise to **1.10**.
-
-## Build with Noema
+## Earlier documentation and examples
 
 | Goal | Start here |
 |---|---|
@@ -54,7 +50,7 @@ Edit [the lesson](Noema/skills/noema-pedagogy/examples/secant-sweep.noema) and c
 | Render several chapters | [Production guide](Noema/docs/production.md) and [four-chapter project](Noema/examples/production.noema.json) |
 | Explore the engine | [Nine Rust crates](Noema/crates/) and [architecture](Noema/README.md#architecture) |
 
-## Fourier benchmark
+## Historical Fourier benchmark · 0.3.0-dev.2
 
 Both runs used **ChatGPT 6.3 Astra** with **medium reasoning effort**.
 
