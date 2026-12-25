@@ -2,18 +2,20 @@
 
 [Noema 0.5.2 study](benchmarks/fourier-0.5.2/) · [Manim 0.22.1 baseline](comparison-data/) · [Reproduction script](compare.py)
 
-Both films cover nine chapters in **11 minutes at 1920 × 1080 and 30 fps**. Noema exported and verified the film in **91.85 s**. Manim’s nine chapter jobs totaled **341.28 s**. The recorded throughput ratio was **3.72×**. Noema used **17.79% fewer output tokens** over the complete production turn.
+In this 11-minute Fourier benchmark, Noema used **39.87% fewer total tokens** and took **24.09% less time** to complete production than Manim. Noema’s recorded export throughput was **3.72×** Manim’s.
+
+Both films cover nine chapters at 1920 × 1080 and 30 fps. Total tokens include cached input, which accounts for nearly all of the difference in token counts. The percentage does not measure cost savings.
 
 | Metric | Noema 0.5.2 | Manim 0.22.1 | Noema relative to Manim |
 |---|---:|---:|---:|
+| Total tokens | 5,465,299 | 9,089,461 | 39.87% lower |
+| Production turn | 17m 33.54s | 23m 07.94s | 24.09% lower |
+| Offline frames/s | 215.56 | 58.02 | 3.72× |
+| Recorded export (s) | 91.85 | 341.28 | 73.09% lower |
 | Output tokens | 42,087 | 51,192 | 17.79% lower |
 | Uncached input | 110,045 | 127,386 | 13.61% lower |
 | Uncached input + output | 152,132 | 178,578 | 14.81% lower |
 | Cached input | 5,313,167 | 8,910,883 | 40.37% lower |
-| Total tokens | 5,465,299 | 9,089,461 | 39.87% lower |
-| Production turn | 17m 33.54s | 23m 07.94s | 24.09% lower |
-| Recorded export (s) | 91.85 | 341.28 | 73.09% lower |
-| Offline frames/s | 215.56 | 58.02 | 3.72× |
 | Peak RSS (MiB) | 1,823.75 | 803.50 | Different sampling scopes |
 
 These are separate Apple M6 productions. Noema includes the final decode check in one command. Manim sums nine chapter jobs and excludes assembly. Encoding presets, scene implementations, background load and memory sampling differed. The ratios describe these runs only.
