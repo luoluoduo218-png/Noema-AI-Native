@@ -1,5 +1,9 @@
 # Noema 0.5.2 · Fourier benchmark
 
+**[Download the matching 0.5.2 SDK source](https://github.com/luoluoduo218-png/Noema-AI-Native/archive/6c9016269c29edfc8ddaef594a9bec1db31cfef5.zip)** · [Browse the verified source](https://github.com/luoluoduo218-png/Noema-AI-Native/tree/6c9016269c29edfc8ddaef594a9bec1db31cfef5/Noema)
+
+The macOS installer includes the matching 0.5.2 SDK. GitHub’s automatic source archives for tag v0.5.2 contain the earlier 0.3.0-dev.2 engine from main. Use the SDK link above for source builds.
+
 [Download the macOS installer and data archive](https://github.com/luoluoduo218-png/Noema-AI-Native/releases/tag/v0.5.2) · [Full report](report.md) · [27 case summaries](stress.csv) · [Individual timings](performance.csv) · [Frame percentiles](chapters.csv)
 
 This run compares workloads and two edits of the same 11-minute Noema film on an Apple M6 with 24 GiB unified memory. There is no Manim baseline in this run. Both edits rendered 19,800 frames at 1920 × 1080, 30 fps. Timings include encoding and decode verification.
