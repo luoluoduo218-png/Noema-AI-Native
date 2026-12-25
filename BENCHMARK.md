@@ -1,66 +1,88 @@
 # Fourier benchmark
 
-Both runs used **ChatGPT 6.3 Astra** with **medium reasoning effort**.
+[Noema 0.5.2 study](benchmarks/fourier-0.5.2/) · [Manim 0.22.1 baseline](comparison-data/) · [Reproduction script](compare.py)
 
-[Noema 0.3.0-dev.2](Noema/) and Manim 0.22.1 each produced an eleven-minute Fourier lesson at 1920 × 1080, 30 fps. Noema exported the nine chapters in **90.24 s** against **341.28 s** for Manim. That is **3.78× the throughput** and **73.56% less export time**.
+Both films cover nine chapters in **11 minutes at 1920 × 1080 and 30 fps**. The revised Noema film took **91.85 s** to export and verify. The original Manim chapter jobs totaled **341.28 s**. The recorded throughput ratio was **3.72×**. Noema used **17.79% fewer output tokens** over the complete production turn.
 
-[Production comparison](README.md#fourier-benchmark) · [Noema study](benchmarks/v0.3.0-dev.2/) · [Manim data](comparison-data/) · [Verification script](compare.py)
+| Metric | Noema 0.5.2 | Manim 0.22.1 | Noema relative to Manim |
+|---|---:|---:|---:|
+| Output tokens | 42,087 | 51,192 | 17.79% lower |
+| Uncached input | 110,045 | 127,386 | 13.61% lower |
+| Uncached input + output | 152,132 | 178,578 | 14.81% lower |
+| Cached input | 5,313,167 | 8,910,883 | 40.37% lower |
+| Total tokens | 5,465,299 | 9,089,461 | 39.87% lower |
+| Production turn | 17m 33.54s | 23m 07.94s | 24.09% lower |
+| Recorded export (s) | 91.85 | 341.28 | 73.09% lower |
+| Offline frames/s | 215.56 | 58.02 | 3.72× |
+| Peak RSS (MiB) | 1,823.75 | 803.50 | Different sampling scopes |
 
-## Stress tests
-
-**Noema had the lower median in all 26 shared cases.** Each trial exported 300 frames at 1080p and 60 fps. Each row shows the median of three wall times per implementation. The last column divides Manim time by Noema time before rounding.
-
-| Case | Workload | Noema (s) | Manim (s) | Speedup |
-|---|---|---:|---:|---:|
-| A100 | Rotating vectors | 1.259 | 2.622 | **2.08×** |
-| A500 | Rotating vectors | 1.259 | 2.570 | **2.04×** |
-| A1000 | Rotating vectors | 1.377 | 2.696 | **1.96×** |
-| A2000 | Rotating vectors | 1.621 | 2.699 | **1.67×** |
-| A5000 | Rotating vectors | 2.380 | 2.930 | **1.23×** |
-| B1000 | Curve points | 1.417 | 2.700 | **1.90×** |
-| B10000 | Curve points | 1.410 | 2.780 | **1.97×** |
-| B50000 | Curve points | 1.549 | 2.755 | **1.78×** |
-| B100000 | Curve points | 1.558 | 3.067 | **1.97×** |
-| C32 | Heat grid | 1.783 | 2.659 | **1.49×** |
-| C64 | Heat grid | 1.820 | 2.820 | **1.55×** |
-| C128 | Heat grid | 1.919 | 3.052 | **1.59×** |
-| C256 | Heat grid | 2.152 | 3.673 | **1.71×** |
-| C512 | Heat grid | 3.031 | 6.401 | **2.11×** |
-| D1000 | Particles | 1.538 | 2.640 | **1.72×** |
-| D10000 | Particles | 2.029 | 2.860 | **1.41×** |
-| D50000 | Particles | 2.250 | 3.465 | **1.54×** |
-| D100000 | Particles | 2.290 | 3.923 | **1.71×** |
-| E1 | Formula transition | 1.313 | 2.040 | **1.55×** |
-| F256 | Image transform | 1.569 | 9.423 | **6.01×** |
-| F512 | Image transform | 1.552 | 9.662 | **6.23×** |
-| F1024 | Image transform | 1.991 | 12.039 | **6.05×** |
-| G10 | Labels | 1.166 | 1.538 | **1.32×** |
-| G50 | Labels | 1.191 | 2.586 | **2.17×** |
-| G100 | Labels | 1.311 | 3.654 | **2.79×** |
-| G200 | Labels | 1.529 | 5.625 | **3.68×** |
-
-Across the 26 cases, the sum of medians was **44.26 s** for Noema and **102.88 s** for Manim, a **56.97% reduction**. This statistic weights longer exports more heavily. The largest ratio was **6.23×** on F512. The narrowest was **1.23×** on A5000.
-
-Noema completed 84 stress exports. The comparison uses 78 per framework. Two additional Noema formula variants, E2 and E3, have no matching Manim trials. E1 measured the original transition, which had a text overlap. See the [visual review](benchmarks/v0.3.0-dev.2/reports/visual-comparison.md) for the revisions.
-
-[Paired medians](benchmarks/v0.3.0-dev.2/reports/comparison.csv) · [Noema runs](benchmarks/v0.3.0-dev.2/reports/performance.csv) · [Manim runs](comparison-data/performance.csv)
+These are separate Apple M6 productions. Noema includes the final decode check in one command. Manim sums nine chapter jobs and excludes assembly. Encoding presets, scene implementations, background load and memory sampling differed. The ratios describe these runs only.
 
 ## Production measurements
 
-Each implementation has one complete Codex production turn. The [85 Noema events](benchmarks/v0.3.0-dev.2/reports/noema-events.csv) and [112 Manim events](benchmarks/v0.3.0-dev.2/reports/manim-events.csv) contain only timestamps and usage counts. Output includes reasoning. Uncached input subtracts cached input. Total tokens include the cache. These counts do not measure billing or energy.
+The Noema session ran on December 25, 2026, and the archived Manim session on December 16, 2026. The comparison was assembled after the independent Noema production. No Manim scenes were rerendered. Each complete turn includes the final reply and excludes follow-up publication work. The two model configurations were not independently matched.
 
-Production took 996.071 seconds for Noema and 1,387.940 seconds for Manim, including the final response. The Noema report’s 16m 08s interval starts at project setup and stops at its reporting checkpoint. All percentages use unrounded values.
+- **Tokens.** All [77 Noema events](benchmarks/fourier-0.5.2/events.csv) and [112 Manim events](comparison-data/manim-events.csv) sum to their respective [Noema](benchmarks/fourier-0.5.2/tokens.json) and [Manim](comparison-data/tokens.json) counters. The earlier [Noema snapshot](benchmarks/fourier-0.5.2/usage.json) stopped before the final reply at 40,584 output tokens. The complete turn ended at 42,087. Reasoning is included once. Cached tokens count toward total context processed. Neither price nor quota can be inferred.
+- **Time.** Noema reached its first complete export at approximately 734.6 s. The revised master finished at approximately 908.3 s. The complete turn lasted 1,053.540 s including checks and reporting. The corresponding Manim turn lasted 1,387.940 s. Noema stress tests overlapped other work. Do not add these intervals.
+- **Export.** The first Noema cut took 95.10 s and the revised cut took 91.85 s. Only the revised cut enters the table. The 0.90 s cached retrieval and the separate highlight reel are excluded. The throughput denominator uses 19,800 frames. Noema used FFmpeg libx264 fast, Manim used PyAV libx264 veryfast, both at CRF 16 with yuv420p.
+- **Memory.** Noema reports sampled summed RSS across the command and its descendants at approximately 0.4 s intervals. Shared pages may be counted more than once. Manim records the maximum reported chapter RSS. These values cannot establish which engine requires less memory.
 
-For Noema, take the last successful export of each chapter. For Manim, take the nine original full exports. Divide 19,800 by the sum of chapter times for offline throughput. This excludes previews, earlier attempts and film assembly. Playback remains 30 fps.
+[Export records](benchmarks/fourier-0.5.2/performance.csv) · [Manim jobs](comparison-data/performance.csv) · [Noema environment](benchmarks/fourier-0.5.2/environment.json) · [Manim environment](comparison-data/environment.json)
 
-The [Noema run](benchmarks/v0.3.0-dev.2/reports/environment.json) and [historical Manim run](comparison-data/environment.json) used Apple M6 hardware. Scene code, encoders, system load and software versions differed. The original Manim jobs overlapped other work. The figures describe the recorded productions and do not isolate renderer performance or rank visual quality.
+## Chapters
+
+| # | Chapter | Frames | Noema stream s | Manim job s |
+|---:|---|---:|---:|---:|
+| 1 | Rotation | 1,800 | 6.308 | 16.503 |
+| 2 | Addition | 2,100 | 7.191 | 20.235 |
+| 3 | Gibbs | 1,500 | 5.213 | 17.686 |
+| 4 | Orbits | 3,600 | 14.532 | 92.778 |
+| 5 | Frequency | 2,250 | 8.496 | 31.341 |
+| 6 | Convolution | 1,800 | 6.028 | 17.657 |
+| 7 | Image | 2,550 | 12.650 | 85.006 |
+| 8 | Heat | 3,300 | 20.364 | 51.935 |
+| 9 | Return | 900 | 4.859 | 8.141 |
+| | **Total** | **19,800** | **85.640** | **341.284** |
+
+Noema's per-chapter stream timers omit command overhead and final verification. The headline uses the full **91.852 s** command. The historical Manim records contain separate chapter jobs. The two columns have different boundaries. [Unrounded chapter data](benchmarks/fourier-0.5.2/chapter-comparison.csv) · [Frame percentiles](benchmarks/fourier-0.5.2/chapters.csv)
+
+## Stress tests
+
+Of **26 shared stress cases**, Noema had the lower median in **22**. Manim had the lower median on the **32², 64², 128² and 256²** surface grids. At 512², Noema took 5.60 s and Manim 6.40 s. The sums of the 26 medians were **58.03 s** and **102.88 s**, respectively. That is a **43.59%** lower sum for Noema. This statistic gives more weight to slow cases. Small differences, especially the 0.018 s gap on C256, should be read alongside the three-run ranges.
+
+| Case | Workload | Noema median s | Manim median s | Manim / Noema | Lower median |
+|---|---|---:|---:|---:|---|
+| A100 | Circles and vectors | 1.260 | 2.622 | 2.081× | Noema |
+| A500 | Circles and vectors | 1.358 | 2.570 | 1.892× | Noema |
+| A1000 | Circles and vectors | 1.526 | 2.696 | 1.767× | Noema |
+| A2000 | Circles and vectors | 1.776 | 2.699 | 1.519× | Noema |
+| A5000 | Circles and vectors | 2.648 | 2.930 | 1.107× | Noema |
+| B1000 | Curve samples | 1.373 | 2.700 | 1.966× | Noema |
+| B10000 | Curve samples | 1.405 | 2.780 | 1.978× | Noema |
+| B50000 | Curve samples | 1.464 | 2.755 | 1.881× | Noema |
+| B100000 | Curve samples | 1.523 | 3.067 | 2.014× | Noema |
+| C32 | Lit grid | 2.779 | 2.659 | 0.957× | **Manim** |
+| C64 | Lit grid | 2.864 | 2.820 | 0.985× | **Manim** |
+| C128 | Lit grid | 3.138 | 3.052 | 0.973× | **Manim** |
+| C256 | Lit grid | 3.691 | 3.673 | 0.995× | **Manim** |
+| C512 | Lit grid | 5.600 | 6.401 | 1.143× | Noema |
+| D1000 | Particles | 1.561 | 2.640 | 1.691× | Noema |
+| D10000 | Particles | 2.073 | 2.860 | 1.380× | Noema |
+| D50000 | Particles | 2.303 | 3.465 | 1.504× | Noema |
+| D100000 | Particles | 2.237 | 3.923 | 1.754× | Noema |
+| E1 | Formula transition | 1.243 | 2.040 | 1.642× | Noema |
+| F256 | 2D FFT | 1.543 | 9.423 | 6.106× | Noema |
+| F512 | 2D FFT | 1.887 | 9.662 | 5.119× | Noema |
+| F1024 | 2D FFT | 7.561 | 12.039 | 1.592× | Noema |
+| G10 | Tracked labels | 1.147 | 1.538 | 1.341× | Noema |
+| G50 | Tracked labels | 1.217 | 2.586 | 2.124× | Noema |
+| G100 | Tracked labels | 1.340 | 3.654 | 2.726× | Noema |
+| G200 | Tracked labels | 1.510 | 5.625 | 3.726× | Noema |
+
+Each case exported 300 frames at 1080p60 three times per implementation. Ratios use unrounded medians. The [paired CSV](benchmarks/fourier-0.5.2/comparison.csv) includes min and max times. E2 adds three Noema-only formula trials, bringing its total to 81. It is excluded from the 78 pairs of case and repeat slots. The same identifiers indicate comparable workload sizes. They do not guarantee identical geometry, renderer settings, cache state or label layout. Noema C uses a changing sinusoidal mesh, and G assigns reserved cells. The largest FFT test performs a forward transform, changing mask and inverse transform every frame.
+
+[Noema stress summary](benchmarks/fourier-0.5.2/stress.csv) · [Manim stress summary](comparison-data/stress.csv) · [Implementation notes](benchmarks/fourier-0.5.2/report.md) · [Visual review](benchmarks/fourier-0.5.2/visual-comparison.md)
 
 ## Reproduce the comparison
 
-From the repository root, run the following with Python 3.10 or newer. The script reads the committed data without rendering or installing packages.
-
-~~~sh
-python3 compare.py
-~~~
-
-It checks token events, all 19,800 frame timestamps, adjacent frame hashes, 33 numerical results and 84 stress clip records before reporting the two sets of timings. See the [build instructions](benchmarks/v0.3.0-dev.2/#reproduce-the-film) to render Noema locally.
+Run `python3 compare.py` from the repository root using Python 3.10 or newer. The script validates all token counts, chapter frame totals, three-run medians, the 54 recorded numerical checks and the decoded continuity summary. It checks the committed comparison CSVs without rendering. Run `python3 compare.py --write` to regenerate the three derived CSVs. The older Noema study is retained as an archive and does not enter any current calculation.

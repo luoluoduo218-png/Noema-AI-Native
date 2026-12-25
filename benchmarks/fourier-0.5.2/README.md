@@ -4,7 +4,9 @@
 
 [Open the release and data archive](https://github.com/luoluoduo218-png/Noema-AI-Native/releases/tag/v0.5.2) · [Full report](report.md) · [27 case summaries](stress.csv) · [Individual timings](performance.csv) · [Frame percentiles](chapters.csv)
 
-This run compares workloads and two edits of the same 11-minute Noema film on an Apple M6 with 24 GiB unified memory. There is no Manim baseline in this run. Both edits rendered 19,800 frames at 1920 × 1080, 30 fps. Timings include encoding and decode verification.
+[**Compare with Manim 0.22.1**](../../BENCHMARK.md) · [Complete-turn token counters](tokens.json) · [Production table](production-comparison.csv) · [Stress results](comparison.csv)
+
+This run compares workloads and two edits of the same 11-minute Noema film on an Apple M6 with 24 GiB unified memory. The cross-framework comparison uses archived Manim data after production. Both edits rendered 19,800 frames at 1920 × 1080, 30 fps. Timings include encoding and decode verification.
 
 | Export | Wall time | Offline frames/s | Sampled peak RSS |
 |---|---:|---:|---:|

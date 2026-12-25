@@ -1,108 +1,113 @@
-"""Verify the published Fourier production comparison with Python 3.10+."""
-
+"""Recompute the Fourier comparison from committed records with Python 3.10+."""
 import csv
-import datetime as dt
 import json
+import sys
+from datetime import datetime
 from pathlib import Path
 from statistics import median
 
 ROOT = Path(__file__).resolve().parent
-RUN = ROOT / "benchmarks/v0.3.0-dev.2"
-DATA = RUN / "reports"
-BASE = ROOT / "comparison-data"
-
-
-def read(path):
-    return json.loads(path.read_text(encoding="utf-8"))
+RUN = ROOT / 'benchmarks/fourier-0.5.2'
+BASE = ROOT / 'comparison-data'
 
 
 def rows(path):
-    with path.open(encoding="utf-8-sig") as f:
+    with path.open(encoding='utf-8-sig') as f:
         return list(csv.DictReader(f))
 
 
-def usage(name, folder):
-    counts = read(folder / "tokens.json")
-    events = rows(DATA / f"{name}-events.csv")
-    assert len(events) == counts["records"]
-    u = counts["usage"]
-    for key, value in u.items():
-        assert sum(int(e[key]) for e in events) == value
-    assert u["input_tokens"] + u["output_tokens"] == u["total_tokens"]
-    uncached = u["input_tokens"] - u["cached_input_tokens"]
-    assert uncached == counts["uncached_input_tokens"]
-    start, end = [dt.datetime.fromisoformat(counts[k].replace("Z", "+00:00"))
-                  for k in ("start", "end")]
-    return [u["output_tokens"], uncached, uncached + u["output_tokens"],
-            u["total_tokens"], (end - start).total_seconds()]
+def load(path):
+    return json.loads(path.read_text(encoding='utf-8'))
 
 
-def production():
-    events = [json.loads(line) for line in (DATA / "runs.jsonl").read_text().splitlines()]
-    assert all(r["exit"] == 0 and not r["timeout"] for r in events)
-    chapters = {r["case"]: r for r in events if r["case"].isdigit()}
-    assert set(chapters) == set("123456789")
-    base = {r["key"]: r for r in rows(BASE / "performance.csv")}
-    original = [base[f"{i}-full"] for i in range(1, 10)]
-    frames = sum(int(r["frames"]) for r in original)
-    assert frames == sum(r["frames"] for r in chapters.values()) == 19800
-    render = sum(r["wall_s"] for r in chapters.values())
-    reference = sum(float(r["total"]) for r in original)
-    assert abs(render - read(DATA / "summary.json")["final_chapter_wall_s"]) < 1e-6
-    new = usage("noema", DATA) + [render, frames / render]
-    old = usage("manim", BASE) + [reference, frames / reference]
-    labels = ["Output tokens", "Uncached input", "Uncached input + output",
-              "Total tokens", "Production (s)", "Export (s)", "Frames/s"]
-    for metric, n, m in zip(labels, new, old):
-        change = f"{n/m:.2f}x" if metric == "Frames/s" else f"{1-n/m:.2%} reduction"
-        print(f"{metric:25} {n:12,.2f} {m:12,.2f} {change}")
-    return events, base
+def usage(folder, csv_name):
+    record = load(folder / 'tokens.json')
+    events = rows(folder / csv_name)
+    assert len(events) == record['records']
+    u = record['usage']
+    for key, count in u.items():
+        assert sum(int(x[key]) for x in events) == count
+    assert u['total_tokens'] == u['input_tokens'] + u['output_tokens']
+    uncached = u['input_tokens'] - u['cached_input_tokens']
+    assert uncached == record['uncached_input_tokens']
+    start, end = (datetime.fromisoformat(record[k].replace('Z', '+00:00'))
+                  for k in ('start', 'end'))
+    return [u['output_tokens'], uncached, uncached + u['output_tokens'],
+            u['cached_input_tokens'], u['total_tokens'], (end - start).total_seconds()]
 
 
-def stress(events, base):
-    shared = rows(BASE / "stress.csv")
-    recorded = {r["case"]: r for r in rows(DATA / "stress.csv")}
-    cases = {row["case"] for row in shared}
-    assert len(cases) == len(shared) == 26
-    assert set(recorded) == cases | {"E2", "E3"}
-    media = read(DATA / "stress-media.json")
-    assert len(media) == 84
-    for r in media.values():
-        assert (r["frames"], r["width"], r["height"], r["seconds"]) == (300, 1920, 1080, 5)
-    medians = {}
-    for k in recorded:
-        trials = [r for r in events if r["case"] == k]
-        assert len(trials) == 3 and all(r["callbacks"] == 300 for r in trials)
-        medians[k] = median(r["wall_s"] for r in trials)
-        assert medians[k] == float(recorded[k]["wall_s_median"])
+def compare():
+    n = {r['tag']: r for r in rows(RUN / 'performance.csv')}
+    m = {r['key']: r for r in rows(BASE / 'performance.csv')}
+    checks = load(RUN / 'math.json')
+    assert len(checks) == 54 and all(x['passed'] for x in checks.values())
+    scan = load(RUN / 'continuity.json')
+    assert scan['decoded'] == scan['hashes'] == 19800
+    assert not scan['duplicates'] and not scan['pts_errors']
+    film = n['film']
+    assert int(film['frames']) == 19800 and film['exit'] == '0'
+    chapters = [r for r in rows(RUN / 'chapters.csv') if r['tag'] == 'film']
+    assert len(chapters) == 9
     times = []
-    for row in shared:
-        k = row["case"]
-        trials = [base[f"{k}-{p}"] for p in ("cold", "warm1", "warm2")]
-        assert all(int(r["frames"]) == 300 for r in trials)
-        m = median(float(r["total"]) for r in trials)
-        assert m == float(row["median_s"])
-        times.append((k, medians[k], m))
-    return times
+    for i, ch in enumerate(chapters, 1):
+        ref = m[f'{i}-full']
+        assert int(ch['frames']) == int(ref['frames'])
+        times.append([i, ch['chapter'], int(ch['frames']), float(ch['elapsed_s']),
+                      float(ref['total']), float(ref['rss_peak_MiB'])])
+    assert sum(r[2] for r in times) == 19800
+    nt, mt = float(film['seconds']), sum(r[4] for r in times)
+    labels = ['Output tokens', 'Uncached input', 'Uncached input + output',
+              'Cached input', 'Total tokens', 'Production turn (s)',
+              'Recorded export (s)', 'Offline frames/s', 'Peak RSS (MiB)']
+    new = usage(RUN, 'events.csv') + [nt, 19800 / nt, float(film['rss_peak_mib'])]
+    old = usage(BASE, 'manim-events.csv') + [mt, 19800 / mt, max(r[5] for r in times)]
+    production = [[k, a, b, 100 * (a / b - 1)] for k, a, b in zip(labels, new, old)]
+    samples = {r['case'].upper(): r for r in rows(RUN / 'stress.csv')}
+    paired = []
+    for row in rows(BASE / 'stress.csv'):
+        k = row['case']
+        a = [n[f'{k.lower()}-{j}'] for j in range(3)]
+        b = [m[f'{k}-{j}'] for j in ('cold', 'warm1', 'warm2')]
+        assert all(int(r['frames']) == 300 for r in a+b)
+        assert all(r['exit'] == '0' for r in a)
+        x = [float(r['seconds']) for r in a]
+        y = [float(r['total']) for r in b]
+        u, v = median(x), median(y)
+        assert u == float(samples[k]['median_s']) and v == float(row['median_s'])
+        paired.append([k, u, v, v/u, min(x), max(x), min(y), max(y)])
+    assert len(paired) == 26 and set(samples) - {p[0] for p in paired} == {'E2'}
+    return production, times, paired
 
 
-def verify_film():
-    checks = read(DATA / "math.json")
-    assert len(checks) == 33 and all(v["passed"] for v in checks.values())
-    lines = (RUN / "logs/frames.sha256").read_text().splitlines()
-    hashes = [r.split(",") for r in lines if not r.startswith("#")]
-    assert [int(r[2]) for r in hashes] == list(range(19800))
-    assert all(a[-1] != b[-1] for a, b in zip(hashes, hashes[1:]))
+def table(name, headers, entries):
+    import io
+    f = io.StringIO()
+    writer = csv.writer(f, lineterminator='\n')
+    writer.writerow(headers.split(','))
+    writer.writerows(entries)
+    path = RUN / name
+    if '--write' in sys.argv:
+        path.write_text(f.getvalue(), encoding='utf-8')
+    else:
+        actual = rows(path)
+        assert len(actual) == len(entries)
+        for row, data in zip(actual, entries):
+            for key, value in zip(headers.split(','), data):
+                if isinstance(value, str):
+                    assert row[key] == value
+                else:
+                    assert abs(float(row[key]) - value) < 1e-7
 
 
-if __name__ == "__main__":
-    verify_film()
-    print("Metric                           Noema        Manim")
-    times = stress(*production())
-    for k, n, m in times:
-        print(f"{k:25} {n:12.4f} {m:12.4f} {m/n:.2f}x")
-    wins = sum(n < m for _, n, m in times)
-    a = sum(n for _, n, _ in times)
-    b = sum(m for _, _, m in times)
-    print(f"Lower median in {wins}/{len(times)} cases")
-    print(f"Sum of medians: {a:.2f} s vs {b:.2f} s ({1-a/b:.2%} reduction)")
+if __name__ == '__main__':
+    production, times, paired = compare()
+    table('production-comparison.csv', 'metric,noema_052,manim_0221,noema_delta_pct', production)
+    table('chapter-comparison.csv', 'chapter,name,frames,noema_stream_s,manim_job_s,manim_rss_peak_mib', times)
+    table('comparison.csv', 'case,noema_median_s,manim_median_s,manim_over_noema,noema_min_s,noema_max_s,manim_min_s,manim_max_s', paired)
+    for k, a, b, change in production:
+        print(f'{k:28} {a:14,.3f} {b:14,.3f} {change:+.2f}%')
+    print('Noema stream total', sum(r[3] for r in times))
+    print('Lower Noema medians', sum(r[1] < r[2] for r in paired), '/', len(paired))
+    print('Lower Manim medians', [r[0] for r in paired if r[2] < r[1]])
+    x, y = (sum(r[i] for r in paired) for i in (1, 2))
+    print(f'Sums {x:.3f} and {y:.3f} seconds, reduction {1-x/y:.2%}')

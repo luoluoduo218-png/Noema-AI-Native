@@ -1,22 +1,56 @@
 # Noema AI-Native
 
-**[Noema 0.5.2 · Latest release](https://github.com/luoluoduo218-png/Noema-AI-Native/releases/tag/v0.5.2)** · [0.5.2 source](https://github.com/luoluoduo218-png/Noema-AI-Native/tree/b34706666bf1f9c9688700281734bdbc1a06c39f/Noema) · [Fourier results](benchmarks/fourier-0.5.2/) · [Stress tests](benchmarks/fourier-0.5.2/stress.csv)
+[**Noema 0.5.2 · Latest release**](https://github.com/luoluoduo218-png/Noema-AI-Native/releases/tag/v0.5.2) · [Source](https://github.com/luoluoduo218-png/Noema-AI-Native/tree/b34706666bf1f9c9688700281734bdbc1a06c39f/Noema) · [Build](#build-from-source) · [Noema vs. Manim](#fourier-benchmark) · [All stress tests](BENCHMARK.md#stress-tests)
 
-Noema is a Rust engine for creating mathematical animations with code or an AI agent. The 0.5.2 release is distributed as source. The release page includes the Fourier data archive.
+Noema is a Rust engine for mathematical animation. A scene can connect a complex number to a circle in space, a changing equation to a plot, or a heat field to a moving 3D surface.
 
-## Fourier benchmark · 0.5.2
+[![Hopf fibration with 108 color-matched points and interlocking circles](gallery/hopf-0.jpg)](gallery/hopf-0.jpg)
 
-On an Apple M6 with 24 GiB unified memory, the revised **11-minute, 1080p30** film rendered and passed decode verification in **91.85 seconds**. The first cut took 95.10 seconds. These were different edits. This run measured Noema only.
+## Inside the Hopf fibration
 
-| Measurement | Result |
-|---|---:|
-| Decoded frames | 19,800 |
-| Offline throughput | 215.56 frames/s |
-| Sampled peak process-tree RSS | 1,823.75 MiB |
-| Numerical checks | 54 passed |
-| Stress exports | 81 completed |
+Each point on the left selects a circle on the right. Color tracks the correspondence as the camera passes between the rings. The 30-second Noema 0.4.0 study projects 108 fibers from the three-sphere and resolves their depth per pixel. Its verification log records 173,340 pair checks across 30 samples.
 
-The suite covered 5,000 linked circles and vectors, curves with 100,000 samples, 512 × 512 lit surfaces, 100,000 particles, formula transformations, 1024 × 1024 FFT filtering and 200 tracked labels. Each case ran three times at 1080p60 for five seconds. See the [full report](benchmarks/fourier-0.5.2/report.md) for timing boundaries, AI usage and the limits of each test.
+| A linked pair · 00:05 | Inside the fibers · 00:15 | Pulling back · 00:23.5 |
+|:---:|:---:|:---:|
+| [![Two highlighted Hopf circles crossing at different depths](gallery/hopf-5.jpg)](gallery/hopf-5.jpg) | [![Close view of interwoven cyan, yellow and violet arcs](gallery/hopf-15.jpg)](gallery/hopf-15.jpg) | [![The complete bundle of projected circles from an oblique angle](gallery/hopf-23.5.jpg)](gallery/hopf-23.5.jpg) |
+
+## Forty-Four Years to Meet at Dusk
+
+A branching tree counts possible letters. A staircase traces successive values of a map. The last scene turns the calculated time into a meeting beside a lake. These frames come from the original 11-minute, 11-second Chinese-language film.
+
+| Counting paths · 05:27 | Iterating a map · 07:25 | Meeting at dusk · 10:25 |
+|:---:|:---:|:---:|
+| [![Branching paths and the Fibonacci counts for each year](gallery/dusk-327.jpg)](gallery/dusk-327.jpg) | [![Cobweb diagram with the matching table of iterates](gallery/dusk-445.jpg)](gallery/dusk-445.jpg) | [![A clock over a moonlit lake at the end of the lesson](gallery/dusk-625.jpg)](gallery/dusk-625.jpg) |
+
+## Fourier benchmark
+
+**Noema 0.5.2 vs. Manim 0.22.1** · [Methods and measurements](BENCHMARK.md) · [Production CSV](benchmarks/fourier-0.5.2/production-comparison.csv) · [26 stress comparisons](benchmarks/fourier-0.5.2/comparison.csv)
+
+Both films cover nine chapters in **11 minutes at 1920 × 1080 and 30 fps**. The revised Noema film took **91.85 s** to export and verify. The original Manim chapter jobs totaled **341.28 s**. The recorded throughput ratio was **3.72×**. Noema used **17.79% fewer output tokens** over the complete production turn.
+
+| Metric | Noema 0.5.2 | Manim 0.22.1 | Noema relative to Manim |
+|---|---:|---:|---:|
+| Output tokens | 42,087 | 51,192 | 17.79% lower |
+| Uncached input | 110,045 | 127,386 | 13.61% lower |
+| Uncached input + output | 152,132 | 178,578 | 14.81% lower |
+| Cached input | 5,313,167 | 8,910,883 | 40.37% lower |
+| Total tokens | 5,465,299 | 9,089,461 | 39.87% lower |
+| Production turn | 17m 33.54s | 23m 07.94s | 24.09% lower |
+| Recorded export (s) | 91.85 | 341.28 | 73.09% lower |
+| Offline frames/s | 215.56 | 58.02 | 3.72× |
+| Peak RSS (MiB) | 1,823.75 | 803.50 | Different sampling scopes |
+
+These are separate Apple M6 productions. Noema includes the final decode check in one command. Manim sums nine chapter jobs and excludes assembly. Encoding presets, scene implementations, background load and memory sampling differed. The ratios describe these runs only.
+
+Of **26 shared stress cases**, Noema had the lower median in **22**. Manim had the lower median on the **32², 64², 128² and 256²** surface grids. At 512², Noema took 5.60 s and Manim 6.40 s. The sums of the 26 medians were **58.03 s** and **102.88 s**, respectively.
+
+| 1,000 circles · 04:34 | 2D Fourier filtering · 07:57 | Heat diffusion · 09:46 |
+|:---:|:---:|:---:|
+| [![Moving pen at the end of a chain of Fourier circles](gallery/fourier-19.jpg)](gallery/fourier-19.jpg) | [![Moonlit landscape with magnitude, phase, mask and reconstruction](gallery/fourier-33.jpg)](gallery/fourier-33.jpg) | [![Three temperature peaks above a synchronized floor map](gallery/fourier-38.jpg)](gallery/fourier-38.jpg) |
+
+These frames come from the revised English Noema film. The two showcase films above are separate from the benchmark. Select any frame to inspect the full-resolution image.
+
+[Noema production report](benchmarks/fourier-0.5.2/report.md) · [54 numerical checks](benchmarks/fourier-0.5.2/math.json) · [Historical Manim records](comparison-data/) · [Manim film](https://raw.githubusercontent.com/luoluoduo218-png/Noema-AI-Native/main/comparison-videos/Manim-Fourier.mp4)
 
 ## Build from source
 
@@ -49,35 +83,3 @@ Download the HTML file and open it locally. Drag the timeline to **5.7 seconds**
 | Verify what a viewer sees | [Frame inspection and mathematical checks](Noema/README.md#inspect-a-frame) |
 | Render several chapters | [Production guide](Noema/docs/production.md) and [four-chapter project](Noema/examples/production.noema.json) |
 | Explore the engine | [Nine Rust crates](Noema/crates/) and [architecture](Noema/README.md#architecture) |
-
-## Historical Fourier benchmark · 0.3.0-dev.2
-
-Both runs used **ChatGPT 6.3 Astra** with **medium reasoning effort**.
-
-**Noema rendered the 11-minute lesson at 3.78× Manim’s throughput** and used **29.01% fewer model output tokens**. On the same 19,800-frame target at 1080p and 30 fps, the nine chapter exports took **90.24 seconds** in Noema and **341.28 seconds** in Manim.
-
-**26 of 26 stress tests** — Noema recorded a lower median export time in every shared case. Each case ran three times per framework. The sum of the 26 medians fell from 102.88 s to 44.26 s, a **56.97% reduction**. [Explore all 26 results](BENCHMARK.md#stress-tests).
-
-| Metric | Noema 0.3.0-dev.2 | Manim | Noema vs. Manim |
-|---|---:|---:|---:|
-| Model output tokens | 36,341 | 51,192 | **29.01% fewer** |
-| Uncached input tokens | 102,006 | 127,386 | **19.92% fewer** |
-| Uncached input + output | 138,347 | 178,578 | **22.53% fewer** |
-| Total tokens including cache | 5,759,296 | 9,089,461 | **36.64% fewer** |
-| Total production time | 16m 36s | 23m 08s | **28.23% less** |
-| Chapter export time | 90.24 s | 341.28 s | **73.56% less** |
-| Offline throughput | 219.41 fps | 58.02 fps | **3.78×** |
-
-Both runs used an Apple M6. The Manim measurements come from the original production. [Methods and verification](BENCHMARK.md) · [Source and measurements](benchmarks/v0.3.0-dev.2/) · [33 math checks](benchmarks/v0.3.0-dev.2/reports/math.json)
-
-| Drawing with circles | Image filtering | Heat diffusion |
-|:---:|:---:|:---:|
-| [![Whale traced by rotating vectors](benchmarks/v0.3.0-dev.2/screens/4-4.png)](benchmarks/v0.3.0-dev.2/screens/4-4.png) | [![Filtering a moonlit scene](benchmarks/v0.3.0-dev.2/screens/7-4.png)](benchmarks/v0.3.0-dev.2/screens/7-4.png) | [![Heat surface and contours](benchmarks/v0.3.0-dev.2/screens/8-4.png)](benchmarks/v0.3.0-dev.2/screens/8-4.png) |
-
-### Watch the original English editions
-
-These videos show the earlier English editions. The stills above come from the new run. Compare the whale at **03:00** and image filtering at **07:15**.
-
-| Noema | Manim |
-|---|---|
-| [Full film · 11:00](https://raw.githubusercontent.com/luoluoduo218-png/Noema-AI-Native/main/Fourier-Noema/noema/output/Fourier-Analysis.mp4) · [Highlights · 02:30](https://raw.githubusercontent.com/luoluoduo218-png/Noema-AI-Native/main/Fourier-Noema/comparison/highlights/Noema.mp4) | [Full film · 11:00](https://raw.githubusercontent.com/luoluoduo218-png/Noema-AI-Native/main/comparison-videos/Manim-Fourier.mp4) · [Highlights · 02:36](https://raw.githubusercontent.com/luoluoduo218-png/Noema-AI-Native/main/comparison-videos/Manim-highlights.mp4) |
