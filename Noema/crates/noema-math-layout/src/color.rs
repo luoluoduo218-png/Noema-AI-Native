@@ -149,6 +149,21 @@ fn with_lightness_floor(
     sample(good)
 }
 
+/// Raise lightness only for low-contrast opaque text on dark panels.
+/// Keep the source hue and as much chroma as fits in sRGB.
+pub fn readable_text(c: Color, background: Color) -> Color {
+    if contrast(c, background) >= 4.5 {
+        return c;
+    }
+    let [l, a, b] = lab(c);
+    with_lightness_floor(
+        l,
+        true,
+        |v| sample(v, a, b, c[3]),
+        |v| (contrast(v, background) / 4.5).min(apca(v, background).abs() / 60.),
+    )
+}
+
 pub fn dim(c: Color, background: Color, is_text: bool) -> Color {
     let [l, a, b] = lab(c);
     let [back, ..] = lab(background);

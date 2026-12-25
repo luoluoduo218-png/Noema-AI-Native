@@ -1,5 +1,5 @@
 dsl_version = "0.2"
-scene "Potential and tensor contraction" (seed: 18, theme: "midnight_oklch", aspect: 16:9) {
+scene "势场与张量缩并" (seed: 18, theme: "midnight_oklch", aspect: 16:9) {
   world {
     scalar strength = 0.5
     field potential(x, y) = strength * (x^2 + y^2) @role(contrast)
@@ -27,23 +27,23 @@ scene "Potential and tensor contraction" (seed: 18, theme: "midnight_oklch", asp
     on_degenerate(g): compile_error
   }
 
-  beat contours (template: split_canvas_derivation(62%, 38%), phrasing: Setup) {
+  beat 等势线 (template: split_canvas_derivation(62%, 38%), phrasing: Setup) {
     slot.canvas: [grid_2d(), potential, probe]
     slot.derivation: lap = (Delta phi == 2)
-    caption: "Each loop has constant potential. The Laplacian is uniform."
+    caption: "每条闭合曲线是一条等势线。二次势的拉普拉斯量在平面上处处相同。"
     cue inspect_field (duration: range(2.7s, 6.0s, pref: 3.4s)) {}
   }
 
-  beat gradient (template: full_canvas_stage, phrasing: Reveal, canvas_carryover: exit) {
+  beat 梯度控制轨迹 (template: full_canvas_stage, phrasing: Reveal, canvas_carryover: exit) {
     slot.canvas: [grid_2d(warped_by: 0.4 * @potential), rays]
-    caption: "The negative gradient accelerates the particles."
+    caption: "将势函数的负梯度作为加速度，对初始平行的粒子轨迹进行数值积分。"
     cue show_paths (duration: range(2.7s, 6.0s, pref: 3.4s)) {}
   }
 
-  beat contraction (template: side_by_side_matrix_geo(34%, 66%), phrasing: Settle) {
+  beat 逆度规缩并 (template: side_by_side_matrix_geo(34%, 66%), phrasing: Settle) {
     slot.matrix: [g, T]
     slot.derivation: contraction = (@measured_trace == -1)
-    caption: "Contract T with the inverse metric. Add −4 and 3."
+    caption: "用逆度规与 T 做缩并。第一项贡献 −4，第二项贡献 3。"
     cue verify_trace (duration: range(2.7s, 6.0s, pref: 3.5s)) {}
   }
 }

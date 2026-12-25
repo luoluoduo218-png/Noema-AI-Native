@@ -68,7 +68,7 @@ impl ResolvedScene {
         if let Some(track) = self.parameters.get(id) {
             return Some(track.at(t));
         }
-        let program = self.frame_semantics.as_ref()?.readouts.get(id)?;
+        let program = self.frame_semantics.readouts.get(id)?;
         program
             .value(
                 &self
@@ -106,7 +106,7 @@ impl<'a> FrameQuery<'a> {
         let mut selected = BTreeMap::new();
         let matches_view = |name: &str| view.is_none_or(|v| v == name);
         for id in ids {
-            let entity = ir.frame_semantics.as_ref().and_then(|s| s.entities.get(id));
+            let entity = ir.frame_semantics.entities.get(id);
             let kind = if ir.parameters.contains_key(id) {
                 Some(MeasurementKind::Parameter)
             } else if ir.motion.pointers.contains_key(id) {
@@ -251,7 +251,7 @@ impl<'a> FrameQuery<'a> {
 
     fn reading(&self, id: &str, selected: &Selection<'_>, time: f64) -> Json {
         let Some(kind) = selected.kind else {
-            if selected.known || self.ir.frame_semantics.is_none() {
+            if selected.known {
                 return json!({"entity":id,"status":"missing_semantics","message":"Recompile the source DSL to identify and measure this entity."});
             }
             return json!({"entity":id,"status":"unknown_entity"});
@@ -325,7 +325,7 @@ impl<'a> FrameQuery<'a> {
                 let mut ratios = Vec::new();
                 for mut d in draws {
                     if d.id.instance_path.ends_with("/annotation/measure") {
-                        for m in &self.ir.frame_semantics.as_ref().unwrap().measures {
+                        for m in &self.ir.frame_semantics.measures {
                             if m.vector == id
                                 && m.view == *view
                                 && self.ir.cues.iter().any(|c| {
@@ -380,7 +380,7 @@ impl<'a> FrameQuery<'a> {
                 }
                 v["visible_points"] = json!(draws.iter().filter(|d| d.semantic == "point").count());
             } else if kind == MeasurementKind::Axes {
-                let metadata = &self.ir.frame_semantics.as_ref().unwrap().ticks;
+                let metadata = &self.ir.frame_semantics.ticks;
                 let mut ticks: Vec<_> = draws
                     .iter()
                     .filter_map(|d| {

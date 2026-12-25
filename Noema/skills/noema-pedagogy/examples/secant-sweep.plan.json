@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "question": "Are the slopes equal when the points appear to coincide?",
-  "transfer": "With a negative step, which side does the secant slope approach from?",
+  "question": "两点看起来重合时，斜率已经相等了吗？",
+  "transfer": "令步长改为负数，割线斜率从哪一侧接近切线？",
   "goals": [
     {
       "during": "small_gap",

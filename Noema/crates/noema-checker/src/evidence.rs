@@ -74,7 +74,18 @@ pub fn evaluate(ir: &ResolvedScene, plan: &Plan, fps: u32) -> Result<Evidence> {
         results: vec![],
     };
     let mut budget = 24000;
-    for g in &plan.goals {
+    #[derive(Default)]
+    struct Observations {
+        first_failure: Option<Json>,
+        min: Option<f64>,
+        max: Option<f64>,
+        samples: usize,
+    }
+    // Sort lightweight observation indices. Hold just one evaluated frame even
+    // when many goals cover the same window or are supplied out of order.
+    let mut schedule = Vec::new();
+    let mut groups = Vec::with_capacity(plan.goals.len());
+    for (index, g) in plan.goals.iter().enumerate() {
         if let Rule::Readout { tolerance, .. } = g.condition {
             if tolerance < 0. {
                 return Err(error("Negative tolerance"));
@@ -122,25 +133,39 @@ pub fn evaluate(ir: &ResolvedScene, plan: &Plan, fps: u32) -> Result<Evidence> {
             g.view.as_deref(),
             CoordinateSpace::World,
         );
-        let mut first_failure = None;
-        let mut min: Option<f64> = None;
-        let mut max: Option<f64> = None;
-        for frame in range.clone() {
-            let time = clock.time(frame).unwrap();
-            let result = observe(ir, &query, g, time);
+        groups.push((
+            query,
+            g,
+            Observations {
+                samples: range.len(),
+                ..Default::default()
+            },
+        ));
+        schedule.extend(range.map(|frame| (frame, index)));
+    }
+    schedule.sort_unstable();
+    for batch in schedule.chunk_by(|a, b| a.0 == b.0) {
+        let frame = batch[0].0;
+        let time = clock.time(frame).unwrap();
+        let scene = eval(ir, time);
+        for &(_, index) in batch {
+            let (query, g, obs) = &mut groups[index];
+            let result = observe(ir, query, g, time, &scene);
             if let Some((x, _)) = result {
-                min = Some(min.map_or(x, |old| x.min(old)));
-                max = Some(max.map_or(x, |old| x.max(old)));
+                obs.min = Some(obs.min.map_or(x, |old| x.min(old)));
+                obs.max = Some(obs.max.map_or(x, |old| x.max(old)));
             }
-            if !matches!(result, Some((_, true))) && first_failure.is_none() {
-                first_failure = Some(
+            if !matches!(result, Some((_, true))) && obs.first_failure.is_none() {
+                obs.first_failure = Some(
                     json!({"frame":frame,"time":time,"actual":result.map(|r|r.0),
                     "reason":if result.is_some(){"condition_failed"}else{"missing_or_ambiguous_evidence"}}),
                 );
                 out.passed = false;
             }
         }
-        out.results.push(json!({"goal":g,"samples":range.len(),"min":min,"max":max,"first_failure":first_failure,"passed":first_failure.is_none()}));
+    }
+    for (_, g, obs) in groups {
+        out.results.push(json!({"goal":g,"samples":obs.samples,"min":obs.min,"max":obs.max,"first_failure":obs.first_failure,"passed":obs.first_failure.is_none()}));
     }
     Ok(out)
 }
@@ -164,8 +189,13 @@ fn unique<T>(mut it: impl Iterator<Item = T>) -> Option<T> {
     let item = it.next()?;
     it.next().is_none().then_some(item)
 }
-fn observe(ir: &ResolvedScene, q: &FrameQuery<'_>, g: &Goal, time: f64) -> Option<(f64, bool)> {
-    let frame = eval(ir, time);
+fn observe(
+    ir: &ResolvedScene,
+    q: &FrameQuery<'_>,
+    g: &Goal,
+    time: f64,
+    frame: &FrameScene,
+) -> Option<(f64, bool)> {
     let active = || {
         frame
             .draws
@@ -199,7 +229,7 @@ fn observe(ir: &ResolvedScene, q: &FrameQuery<'_>, g: &Goal, time: f64) -> Optio
             .collect::<Option<String>>()?;
         (x.is_finite() && text == format!("{x:.2}")).then_some(x)
     };
-    let measures = &ir.frame_semantics.as_ref()?.measures;
+    let measures = &ir.frame_semantics.measures;
     match &g.condition {
         Rule::Visible => {
             let eq = format!("eq:{}", g.entity);

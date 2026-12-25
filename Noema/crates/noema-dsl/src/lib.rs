@@ -23,50 +23,17 @@ pub const TEMPLATES: [&str; 10] = [
 ];
 pub use cue::MACROS;
 
-fn header(p: &mut Input) -> Result<String> {
+fn header(p: &mut Input) -> Result<()> {
     p.expect("dsl_version")?;
     p.expect("=")?;
     let version = p.string()?;
-    if !["0.1", CURRENT_VERSION].contains(&version.as_str()) {
+    if version != CURRENT_VERSION {
         return Err(p.ts[2].err(
             "E_DSL_VERSION",
             format!("unsupported DSL version '{version}'"),
         ));
     }
-    Ok(version)
-}
-/// Keeps source spans, comments and authored formatting intact during migration.
-pub fn migrate(source: &str) -> Result<String> {
-    let tree = lex(source)?;
-    let mut p = Input::new(&tree);
-    let version = header(&mut p)?;
-    parse_tokens(source, &tree)?;
-    if version == CURRENT_VERSION {
-        return Ok(source.to_owned());
-    }
-    let tok = &tree[2];
-    let mut edits = vec![(tok.start, tok.end, format!("\"{CURRENT_VERSION}\""))];
-    fn rename_legacy(ts: &[Token], edits: &mut Vec<(usize, usize, String)>) {
-        for (i, t) in ts.iter().enumerate() {
-            if t.text == "beat" && ts.get(i + 2).is_some_and(|x| x.text == "(") {
-                for arg in split(ts[i + 2].group.as_deref().unwrap()) {
-                    if arg.first().is_some_and(|x| x.text == "phrase") {
-                        edits.push((arg[0].start, arg[0].end, "phrasing".into()));
-                    }
-                }
-            }
-            if let Some(g) = &t.group {
-                rename_legacy(g, edits);
-            }
-        }
-    }
-    rename_legacy(&tree, &mut edits);
-    edits.sort_by_key(|e| e.0);
-    let mut out = source.to_owned();
-    for (a, b, v) in edits.into_iter().rev() {
-        out.replace_range(a..b, &v);
-    }
-    Ok(out)
+    Ok(())
 }
 pub fn parse(source: &str) -> Result<SemanticScene> {
     let ts = lex(source)?;
@@ -74,7 +41,7 @@ pub fn parse(source: &str) -> Result<SemanticScene> {
 }
 fn parse_tokens(s: &str, ts: &[Token]) -> Result<SemanticScene> {
     let mut p = Input::new(ts);
-    let version = header(&mut p)?;
+    header(&mut p)?;
     p.eat(";");
     p.expect("scene")?;
     let name = p.string()?;
@@ -143,7 +110,7 @@ fn parse_tokens(s: &str, ts: &[Token]) -> Result<SemanticScene> {
                 if !seen.insert(id.clone()) {
                     return Err(t.err("E_DUPLICATE", format!("duplicate beat '{id}'")));
                 }
-                let b = beat(s, &mut body, &mut scene, id.clone(), &version).map_err(|mut d| {
+                let b = beat(s, &mut body, &mut scene, id.clone()).map_err(|mut d| {
                     d.beat_id = Some(id);
                     d
                 })?;
@@ -162,13 +129,7 @@ fn parse_tokens(s: &str, ts: &[Token]) -> Result<SemanticScene> {
     cue::validate(&scene)?;
     Ok(scene)
 }
-fn beat(
-    s: &str,
-    p: &mut Input,
-    scene: &mut SemanticScene,
-    id: String,
-    version: &str,
-) -> Result<Beat> {
+fn beat(s: &str, p: &mut Input, scene: &mut SemanticScene, id: String) -> Result<Beat> {
     let mut b = Beat {
         id,
         template: "full_canvas_stage".into(),
@@ -184,11 +145,8 @@ fn beat(
     if p.peek() == "(" {
         let mut seen = BTreeSet::new();
         for opt in split(p.group("(")?) {
-            let (mut k, v) = argument(opt)?;
+            let (k, v) = argument(opt)?;
             let mut p = Input::new(v);
-            if k == "phrase" && version == "0.1" {
-                k = "phrasing";
-            }
             if !seen.insert(k) {
                 return Err(p.err("duplicate beat option"));
             }

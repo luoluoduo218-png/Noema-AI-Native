@@ -1,6 +1,0 @@
-numpy
-scipy
-sympy
-mpmath
-pillow
-blake3

@@ -1,9 +1,9 @@
-//! Input shorthand is expanded before persistence. Both MCP front ends and
+//! Input shorthand is expanded before persistence. MCP and
 //! the CLI share exactly the same chapter representation and checks.
 use super::{err, Json, Result};
 use serde_json::json;
 
-pub(crate) fn sibling(path: Option<&std::path::Path>) -> Result<std::path::PathBuf> {
+pub(super) fn sibling(path: Option<&std::path::Path>) -> Result<std::path::PathBuf> {
     let lesson = path
         .filter(|p| p.extension().is_some_and(|e| e == "noema"))
         .ok_or_else(|| err("plan=true needs a .noema path"))?;
@@ -20,8 +20,11 @@ pub(super) fn single(input: &mut Json) {
         "width",
         "fps",
         "workers",
-        "video",
+        "encoder",
         "auto_repair",
+        "parameters",
+        "templates",
+        "style",
         "require_evidence",
         "render_budget_mib",
         "accent",
@@ -65,8 +68,21 @@ pub(super) fn expand(ch: &mut Json, earlier: &[Json], total: &mut usize) -> Resu
     } else if fields.contains_key("kind") || fields.contains_key("plot") {
         let component = fields.contains_key("kind");
         let mut outer = json!({});
-        for key in ["id", "title", "caption", "label", "seconds", "checks"] {
-            if (key == "id" || component) && fields.contains_key(key) {
+        for key in [
+            "id",
+            "title",
+            "caption",
+            "label",
+            "seconds",
+            "checks",
+            "invariants",
+            "contrast",
+            "depends_on",
+            "focus",
+        ] {
+            if (matches!(key, "id" | "depends_on" | "focus" | "contrast") || component)
+                && fields.contains_key(key)
+            {
                 outer[key] = fields.remove(key).unwrap();
             }
         }
@@ -76,12 +92,38 @@ pub(super) fn expand(ch: &mut Json, earlier: &[Json], total: &mut usize) -> Resu
     Ok(())
 }
 
-pub(crate) fn apply(item: &mut Json, change: Json) -> Result<()> {
+/// Merge only the top-level drawing inputs. Preserve other parameter bindings.
+/// Nested values, including arrays, are single, atomic inputs.
+pub(super) fn merge_params(item: &mut Json, value: Json) -> Result<()> {
+    let Json::Object(mut fields) = value else {
+        return Err(err("custom params patch expects an object"));
+    };
+    if item["params"].is_null() {
+        item["params"] = json!({});
+    }
+    item["params"]
+        .as_object_mut()
+        .ok_or_else(|| err("edit the bound params object in parameters"))?
+        .append(&mut fields);
+    Ok(())
+}
+
+pub fn apply(item: &mut Json, change: Json) -> Result<()> {
     match change {
         Json::Array(pairs) => {
-            let source = item["source"]
-                .as_str()
-                .ok_or_else(|| err("replacement pairs require DSL source"))?;
+            let target = if item["source"].is_string() {
+                &mut item["source"]
+            } else if item["component"]["kind"] == "epicycles"
+                && item["component"]["svg"].is_string()
+            {
+                &mut item["component"]["svg"]
+            } else {
+                return Err(err("replacement pairs require inline DSL source or SVG"));
+            };
+            let source = target.as_str().unwrap();
+            if source.starts_with('$') && !source.contains(char::is_whitespace) {
+                return Err(err("edit the bound parameter instead"));
+            }
             if pairs.is_empty() || pairs.len() > 128 {
                 return Err(err("expected 1..128 replacement pairs"));
             }
@@ -110,26 +152,51 @@ pub(crate) fn apply(item: &mut Json, change: Json) -> Result<()> {
             }
             result.push_str(&source[cursor..]);
             if result.len() > 1024 * 1024 {
-                return Err(err("edited DSL exceeds 1 MiB"));
+                return Err(err("edited text exceeds 1 MiB"));
             }
-            item["source"] = Json::String(result);
+            *target = Json::String(result);
         }
-        Json::Object(fields) if !fields.is_empty() => {
+        Json::Object(mut fields) if !fields.is_empty() => {
+            if let Some(pairs) = fields.remove("replace") {
+                if !pairs.is_array() || fields.contains_key("source") || fields.contains_key("svg")
+                {
+                    return Err(err(
+                        "use replace pairs without a second source or svg field",
+                    ));
+                }
+                apply(item, pairs)?;
+            }
+            for name in ["depends_on", "focus", "contrast"] {
+                if let Some(value) = fields.remove(name) {
+                    item[name] = value;
+                }
+                if fields.is_empty() {
+                    return Ok(());
+                }
+            }
             if item["sketch"].is_object() {
                 for (key, value) in fields {
                     if key == "expect"
                         && !item["sketch"]["expect"].is_null()
                         && item["sketch"]["expect"] != value
                     {
-                        return Err(err("set cannot replace an existing expected value"));
+                        return Err(err("edits cannot replace an existing expected value"));
                     }
                     item["sketch"][key] = value;
+                }
+            } else if item["custom"].is_string() {
+                for (key, value) in fields {
+                    match key.as_str() {
+                        "title" | "caption" | "label" | "seconds" | "scratch_mib" => item[key]=value,
+                        "params" => merge_params(item, value)?,
+                        _ => return Err(err(format!("unsupported custom field {key}. Place drawing inputs inside params, preserve checks and module"))),
+                    }
                 }
             } else if item["component"].is_object() {
                 for (key, value) in fields {
                     match key.as_str() {
                         "title" | "caption" | "label" | "seconds" => item[key] = value,
-                        "checks" | "kind" | "plan" | "id" | "png" => {
+                        "checks" | "invariants" | "kind" | "plan" | "id" | "png" => {
                             return Err(err("cannot replace checks, identity or component type"))
                         }
                         // Component deserialization rejects unknown fields. A
@@ -142,6 +209,95 @@ pub(crate) fn apply(item: &mut Json, change: Json) -> Result<()> {
             }
         }
         _ => return Err(err("expected nonempty fields or [find,replace] pairs")),
+    }
+    Ok(())
+}
+
+// Compare declared clocks, not seconds derived from the previous frame rate
+// or chapter duration. Numeric times stay fixed. The metric, value and
+// tolerance are always compared on the resolved probe.
+fn targets(
+    p: &super::Project,
+    chapter: usize,
+) -> impl Iterator<Item = (&str, f64, f64, Option<&Json>, Option<f64>)> {
+    let authored = p.recipe.as_ref().map(|r| &r["chapters"][chapter]["checks"]);
+    p.chapters[chapter]
+        .checks
+        .iter()
+        .enumerate()
+        .map(move |(i, check)| {
+            let clock = authored
+                .and_then(|checks| checks.get(i))
+                .and_then(|v| v.get("at").or_else(|| v.get(0)))
+                .filter(|t| t.is_string() || t.is_object());
+            (
+                check.metric.as_str(),
+                check.value,
+                check.tolerance,
+                clock,
+                clock.is_none().then_some(check.at),
+            )
+        })
+}
+
+pub(super) fn protect(old: &super::Project, p: &super::Project) -> Result<()> {
+    let mut diff = vec![];
+    if old.require_evidence && !p.require_evidence {
+        diff.push(json!({"field":"require_evidence","message":"preserve required evidence"}));
+    }
+    // Stable identities survive a reorder or insertion. Only existing targets
+    // are frozen, so the author may add independent checks to a draft.
+    for (i, ch) in p.chapters.iter().enumerate() {
+        let Some((j, prev)) = old.chapters.iter().enumerate().find(|(_, c)| c.id == ch.id) else {
+            continue;
+        };
+        let kind = |c: &super::Chapter| {
+            (
+                c.component.as_ref().map(std::mem::discriminant),
+                c.sketch.is_some(),
+                c.source.is_some(),
+                c.custom.is_some(),
+            )
+        };
+        let expect = |c: &super::Chapter| {
+            c.sketch
+                .as_ref()
+                .and_then(|s| s.get("expect"))
+                .filter(|v| !v.is_null())
+                .cloned()
+        };
+        for (k, changed) in [
+            ("kind", kind(prev) != kind(ch) || prev.custom != ch.custom),
+            ("plan", prev.plan.is_some() && prev.plan != ch.plan),
+            (
+                "checks",
+                targets(old, j).any(|v| !targets(p, i).any(|other| v == other)),
+            ),
+            (
+                "invariants",
+                prev.invariants.iter().any(|v| !ch.invariants.contains(v)),
+            ),
+            (
+                "expect",
+                expect(prev).is_some() && expect(prev) != expect(ch),
+            ),
+            (
+                "depends_on",
+                prev.depends_on.iter().any(|v| !ch.depends_on.contains(v)),
+            ),
+            ("contrast", prev.contrast.is_some() && ch.contrast.is_none()),
+        ] {
+            if changed {
+                diff.push(json!({"chapter":ch.id,"field":k,"message":"preserve original evidence and inputs, use a new project for a new claim"}));
+            }
+        }
+    }
+    if !diff.is_empty() {
+        let mut e = err("revision would change frozen evidence or provenance");
+        e.metrics.insert("input_count".into(), json!(diff.len()));
+        diff.truncate(8);
+        e.metrics.insert("inputs".into(), json!(diff));
+        return Err(e);
     }
     Ok(())
 }

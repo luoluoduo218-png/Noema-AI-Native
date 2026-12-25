@@ -63,13 +63,10 @@ mod tests {
     use super::*;
     #[test]
     fn chinese_and_latin_produce_distinct_pinned_outlines() {
-        let a = layout_text("\u{7279}\u{5f81}\u{5411}\u{91cf} A", 32.).unwrap();
+        let a = layout_text("特征向量 A", 32.).unwrap();
         assert!(a.width > 90. && a.parts.len() >= 5);
         assert_ne!(a.parts[0].path, a.parts[1].path);
-        assert_eq!(
-            a,
-            layout_text("\u{7279}\u{5f81}\u{5411}\u{91cf} A", 32.).unwrap()
-        );
+        assert_eq!(a, layout_text("特征向量 A", 32.).unwrap());
     }
     #[test]
     fn radicals_and_fraction_bars_have_source_owners() {

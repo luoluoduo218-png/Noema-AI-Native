@@ -1,0 +1,10 @@
+{
+  "width": 1920, "fps": 30, "require_evidence": true,
+  "parameters": {"travel": 1200},
+  "chapters": [
+    {"id": "motion", "custom": "intro", "seconds": 4,
+     "params": {"start": 200, "distance": "$travel"}, "scratch_mib": 4,
+     "checks": [[0, "x", 200, 0.001], [2, "x", 800, 0.001]]},
+    {"id": "curve", "plot": "x^2", "sweep": [0, 2], "expect": 4}
+  ]
+}

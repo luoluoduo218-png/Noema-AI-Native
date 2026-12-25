@@ -1,6 +1,6 @@
 # Noema DSL Quick Reference
 
-Target `dsl_version = "0.2"`. The working examples are complete scenes verified with the Noema 0.1.0 CLI. Shorter declaration blocks below go inside `world {}`. Use the active compiler to confirm any form introduced in a newer build. Use `noema migrate` for a 0.1 file when migration is needed.
+Target `dsl_version = "0.2"`. Short declaration blocks go inside `world {}`. Attach units to their values, as in `1.5s` or `50deg`.
 
 ## Scene and world declarations
 
@@ -79,7 +79,7 @@ assume divergence_free(nabla, T_munu)
 assert metric_compatible(nabla, g_munu)
 ```
 
-An abstract declaration retains rank and variance. `component` and `trace` produce symbolic results for abstract components. Contracted Bianchi applies when the tensor expression has matching Ricci and metric provenance. An assertion on an explicitly symbolic object that cannot be established needs a justified premise or an explicit derivation. Report an `I_MATH_ASSUMPTION` diagnostic as a hypothesis. Older unmarked abstract declarations may surface a legacy premise diagnostic.
+An abstract declaration retains rank and variance. `component` and `trace` produce symbolic results for abstract components. Contracted Bianchi applies when the tensor expression has matching Ricci and metric provenance. An assertion on an abstract object that cannot be established needs a justified premise or an explicit derivation. Report an `I_MATH_ASSUMPTION` diagnostic as a hypothesis.
 
 Append `as "…"` to a world declaration to set its Typst math notation in formulas. Keep the script identifier in selectors and predicates. For example, `eq.@R_munu` still selects the term displayed by `as "R_(mu nu)"`. For a derivative label such as `as "f′(1)"`, use the mathematical prime character (U+2032).
 
@@ -181,7 +181,7 @@ The bottom endpoint reads the single-trial probability on the x axis. The top en
 
 ```noema
 dsl_version = "0.2"
-scene "Two independent successes" {
+scene "两次独立试验都成功" {
   world {
     param p: f64 = 0.2
     fn chance(x) = x^2
@@ -194,7 +194,7 @@ scene "Two independent successes" {
   beat compare (template: top_formula_bottom_visual) {
     slot.banner: @p
     slot.canvas: [unit, both, cursor]
-    caption: "Square the single-trial probability for two independent successes."
+    caption: "两次都成功的概率等于单次成功概率的平方。"
     cue vary (duration: range(4s, 4s, pref: 4s)) { sweep(@p, to: 0.8) }
   }
 }
@@ -241,11 +241,11 @@ Use finite inputs within constructor limits. A field-driven drawing or convergen
 
 ## Compile a script
 
-Use `noema compile lesson.noema --json-diag -o lesson.ir.json` for routine authoring. Use MCP check or the CLI to inspect layout and evidence to check the plan. For an explicit audit, see [review and repair](overload-repair.md).
+Use `noema compile lesson.noema --json-diag -o lesson.ir.json` for routine authoring. A project draft checks layout and any attached plan. For an explicit audit, see [review and repair](overload-repair.md).
 
 ## Frame evidence and annotations
 
-Export defaults to 60 fps, interactive preview to 30. Choose 30 or 60 in the viewer and step to the neighboring frame. Use `noema export lesson.noema --fps 24 -o lesson.mp4` for a specific delivery rate. `--manifest delivery.json` records the resolved output settings. `--no-captions` omits the movie footer.
+Export defaults to 60 fps. Use `preview --time 1 -o frame.png` for a single frame. Use `noema export lesson.noema --fps 24 -o lesson.mp4` for a specific delivery rate. `--manifest delivery.json` records the resolved output settings. `--no-captions` omits the movie footer.
 
 `caption: "…"` in a beat supplies the fallback explanation. Inside a cue the same syntax overrides it for that cue. Give parallel cues at most one active caption. An empty cue caption clears the footer for the interval. The same timestamped text is available to an external compositor.
 

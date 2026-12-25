@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "question": "How can you tell whether an arrow stays on its line?",
-  "transfer": "If an arrow reverses and halves in length, is it still an eigenvector? Why?",
+  "question": "如何判断变换后的箭头还在原直线上？",
+  "transfer": "箭头反向且缩短一半，是否仍是特征向量？请说明理由。",
   "goals": [
     {
       "during": "reveal_invariant_axes",

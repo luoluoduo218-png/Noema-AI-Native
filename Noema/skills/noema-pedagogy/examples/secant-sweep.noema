@@ -16,7 +16,7 @@ scene "From secant to tangent" (seed: 18) {
   beat shrink_gap (template: split_canvas_derivation(68%, 32%), phrasing: Settle) {
     slot.canvas: [ax, graph, tangent_at_one, secant]
     slot.formula: [eps, secant_m, tangent_m]
-    caption: "When the points nearly coincide, how far apart are the slopes?"
+    caption: "两点看似重合时，割线斜率和切线斜率还差多少？"
     seq {
       cue small_gap (duration: range(3s, 7s, pref: 5s)) {
         sweep(@eps, to: 0.02, scale: log)

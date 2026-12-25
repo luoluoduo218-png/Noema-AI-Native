@@ -2,14 +2,13 @@
 import argparse
 import json
 import os
-from pathlib import Path
 import re
 import sys
 import tempfile
+from pathlib import Path
 
 import blake3
 import sympy as sp
-
 
 SCHEMA = 1
 FUNCTIONS = {k:getattr(sp,k) for k in ("sin","cos","tan","exp","sqrt","log")}

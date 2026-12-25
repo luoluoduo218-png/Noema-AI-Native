@@ -37,7 +37,7 @@ Tie a numeric label to the quantity named in the caption. For an algorithm, dist
 | Probability | Start from area-proportional partitions or a density on fixed axes. Use the same seed when comparing sampling poses. Distinguish density height from event area, and show binomial mass at integer outcomes. |
 | Discrete and ML | Keep cell or node positions fixed while one pointer, active edge, or error term changes. Use a clean input → operator → output view when explaining composition. |
 | Geometry and physics | Show the construction before adding auxiliary lines. Keep the marked angle, length, flux region, or trajectory visible. Identify whether a field is a numerical model, a symbolic relation, or an illustration. |
-| 3D | Start at an oblique view with a visible section, ridge, or contour. Use one trusted reference curve and a subdued background. A companion 2D section makes signed shape or slope easier to read. |
+| 3D | Start with an oblique view and a subdued background. Omit grid lines and contours unless requested or needed to teach parameter directions or equal values. A companion 2D section makes signed shape or slope easier to read. |
 
 ## Review 3D as geometry
 

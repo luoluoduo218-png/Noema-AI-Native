@@ -54,6 +54,39 @@ fn scalar_image_keeps_clipping_layer_order_and_alpha() {
     assert!(Image::from_scalar([1, 1], &[f64::NAN], |_| [0; 4]).is_err());
 }
 #[test]
+fn aligned_blits_clip_source_rows_and_blend_translucent_texels() {
+    let cpu = CpuRenderer::from_assets(&Default::default());
+    let mut s = scene();
+    s.draws.clear();
+    s.background = [0, 0, 255, 255];
+    for alpha in [128, 255] {
+        let mut pixels = vec![[0, 255, 0, 255]; 6];
+        pixels[4] = [255, 0, 0, alpha];
+        let img = Image::rgba([3, 2], pixels).unwrap();
+        for filter in [Sampling::Nearest, Sampling::Bilinear] {
+            let layer = Layer::image(0, [-1., -1., 3., 2.], &img, filter);
+            let mut out = vec![0; 128];
+            cpu.render_layers(&s, &[layer], 8, 4, &mut out).unwrap();
+            assert_eq!(pixel(&out, 0, 0), [alpha, 0, 255 - alpha, 255]);
+            assert_eq!(pixel(&out, 1, 0), [0, 255, 0, 255]);
+            assert_eq!(pixel(&out, 2, 0), s.background);
+            assert_eq!(pixel(&out, 0, 1), s.background);
+        }
+    }
+}
+
+#[test]
+fn opaque_bilinear_keeps_fractional_offsets_and_rounding() {
+    let cpu = CpuRenderer::from_assets(&Default::default());
+    let mut out = vec![0; 128];
+    let img = Image::rgba([1, 2], vec![[255, 0, 3, 255], [0, 121, 122, 255]]).unwrap();
+    let layer = Layer::image(1, [0., -0.5, 1., 2.], &img, Sampling::Bilinear);
+    cpu.render_layers(&scene(), &[layer], 8, 4, &mut out)
+        .unwrap();
+    assert_eq!(pixel(&out, 0, 0), [128, 61, 63, 255]);
+}
+
+#[test]
 fn bilinear_filters_premultiplied_pixels_without_dark_fringes() {
     let cpu = CpuRenderer::from_assets(&Default::default());
     let mut buf = vec![0; 128];

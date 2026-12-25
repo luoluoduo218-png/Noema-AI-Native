@@ -1,5 +1,5 @@
 dsl_version = "0.2"
-scene "One curve at two scales" {
+scene "同一条曲线的两个读数尺度" {
   world {
     dist d = beta(a:2, b:5)
     curve pdf = density(d, from:0, to:1) @role(primary)
@@ -9,13 +9,13 @@ scene "One curve at two scales" {
   beat compare (template:full_canvas_stage, phrasing:Settle) {
     slot.canvas:[common,pdf]
     subject:read_x(@pdf)
-    caption:"Compare widths on a common axis."
+    caption:"用共同横轴比较分布的宽度。"
     cue wide (duration:range(2s,3s,pref:2s)) {}
   }
   beat close (template:full_canvas_stage, phrasing:Settle) {
     slot.canvas:[detail,pdf]
     subject:read_x(@pdf)
-    caption:"Inspect the curve from zero to one."
+    caption:"在零到一之间读曲线的形状。"
     cue center (duration:range(1s,2s,pref:1.5s)) {camera:frame([@detail])}
     cue hold (duration:range(1s,3s,pref:2s)) { camera:lock }
   }

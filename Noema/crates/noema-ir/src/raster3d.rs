@@ -1,6 +1,6 @@
-//! Orthographic, tile-binned 3D raster shared by native export and the web player.
+//! Orthographic, tile-binned 3D raster for native rendering.
 use crate::{Draw, Shape};
-use std::sync::OnceLock;
+use std::sync::{Arc, OnceLock, Weak};
 
 const TILE: usize = 16;
 const SAMPLES: usize = 4;
@@ -65,29 +65,101 @@ pub fn effective_color(draw: &Draw) -> [u8; 4] {
 /// Translucent triangles use stable, back-to-front mean-depth sorting. They are
 /// tested against opaque geometry and do not modify its depth. Intersecting
 /// translucent triangles whose actual order varies across pixels are approximate.
-pub fn paint(
-    draws: &[Draw],
+pub fn paint<'a>(
+    draws: impl IntoIterator<Item = &'a Draw>,
     target: &mut [u8],
     width: u32,
     height: u32,
     transform: [f64; 6],
     mask: bool,
 ) -> Result<(), String> {
+    paint_scene(draws, target, [width, height], transform, mask, None)
+}
+
+// Store only resolved premultiplied color, never a backdrop or partial depth.
+// Weak identity prevents pointer reuse and Arc::make_mut invalidates it.
+type TilePixels = [[u8; 4]; TILE * TILE];
+struct Frozen {
+    owner: Weak<Vec<Draw>>,
+    size: [u32; 2],
+    transform: [u64; 6],
+    tiles: Vec<OnceLock<Box<TilePixels>>>,
+}
+
+/// One immutable projected layer per renderer. Other layers take the normal pass.
+#[derive(Default)]
+pub struct DepthCache(OnceLock<Frozen>);
+impl DepthCache {
+    pub fn paint(
+        &self,
+        fixed: &Arc<Vec<Draw>>,
+        moving: &[Draw],
+        target: &mut [u8],
+        size: [u32; 2],
+        transform: Transform,
+    ) -> Result<(), String> {
+        let [w, h] = size;
+        if Some(target.len()) != pixel_bytes(w, h) {
+            return Err("invalid 3D frame buffer".into());
+        }
+        let n = (w as usize).div_ceil(TILE) * (h as usize).div_ceil(TILE);
+        let cost = size_of::<OnceLock<Box<TilePixels>>>() + size_of::<TilePixels>();
+        let cache = if n <= (12 << 20) / cost {
+            let key = transform.map(f64::to_bits);
+            let layer = self.0.get_or_init(|| Frozen {
+                owner: Arc::downgrade(fixed),
+                size,
+                transform: key,
+                tiles: (0..n).map(|_| OnceLock::new()).collect(),
+            });
+            (layer.size == size
+                && layer.transform == key
+                && std::ptr::eq(layer.owner.as_ptr(), Arc::as_ptr(fixed)))
+            .then_some((fixed.len(), layer))
+        } else {
+            None
+        };
+        paint_scene(
+            fixed.iter().chain(moving),
+            target,
+            size,
+            transform,
+            false,
+            cache,
+        )
+    }
+}
+
+fn paint_scene<'a>(
+    draws: impl IntoIterator<Item = &'a Draw>,
+    target: &mut [u8],
+    [width, height]: [u32; 2],
+    transform: Transform,
+    mask: bool,
+    cache: Option<(usize, &Frozen)>,
+) -> Result<(), String> {
     if Some(target.len()) != pixel_bytes(width, height) {
         return Err("invalid 3D frame buffer".into());
     }
     let size = [width as usize, height as usize];
     let cols = size[0].div_ceil(TILE);
+    let mut workspace = WORK.take();
+    let n = cols * size[1].div_ceil(TILE);
+    workspace.tiles.resize_with(n, Bin::default);
     let mut bins = Bins {
-        tiles: (0..cols * size[1].div_ceil(TILE))
-            .map(|_| Bin::default())
-            .collect(),
+        tiles: workspace.tiles,
+        vertices: workspace.vertices,
+        lighting: workspace.lighting,
         cols,
         size,
         sources: Vec::new(),
         transform,
+        moving: false,
     };
-    for draw in draws {
+    for (index, draw) in draws.into_iter().enumerate() {
+        // A stroke may share its source with the previous draw. Mark bins
+        // at insertion, not from the source index or the winning depth.
+        bins.moving = cache.is_some_and(|(first, _)| index >= first);
         let color = if mask {
             [255; 4]
         } else {
@@ -132,15 +204,9 @@ pub fn paint(
                 ) {
                     return Err("invalid grid dimensions or attributes".into());
                 }
-                let cells = (0..ny - 1).flat_map(|y| {
-                    (0..nx - 1).flat_map(move |x| {
-                        let i = y * nx + x;
-                        [[i, i + 1, i + nx], [i + 1, i + nx + 1, i + nx]]
-                    })
-                });
                 bins.mesh(
                     vertices,
-                    cells,
+                    crate::surface_contours::grid_faces([*nx, *ny]),
                     (!mask).then_some((normals, vertex_colors)),
                     color,
                 )?;
@@ -154,10 +220,15 @@ pub fn paint(
                 if radius <= 0. || points.len() < 2 {
                     continue;
                 }
-                let sort_depth =
-                    points.iter().map(|p| p[2]).sum::<f64>() / points.len() as f64 - depth_bias;
-                let src = bins.source(points, None, color, Some((radius, *depth_bias)))?;
-                for i in 1..points.len() {
+                let sort_depth = if color[3] == 255 {
+                    0.
+                } else {
+                    points.iter().map(|p| p[2]).sum::<f64>() / points.len() as f64 - depth_bias
+                };
+                // Keep separate endpoints and per-stroke sorting even when
+                // consecutive contours share a projected vertex buffer.
+                let (src, base) = bins.stroke(points, color, (radius, *depth_bias))?;
+                for i in base + 1..base + points.len() {
                     let v = &bins.sources[src as usize].vertices;
                     if let Some(bounds) = clip_bounds(&v[i - 1..=i], radius, size) {
                         bins.insert(
@@ -173,7 +244,10 @@ pub fn paint(
             _ => {}
         }
     }
+    let mut retained = bins.tiles.capacity() * size_of::<Bin>();
     for (i, bin) in bins.tiles.iter_mut().enumerate() {
+        retained += bin.opaque.capacity() * size_of::<Hit>()
+            + bin.transparent.capacity() * size_of::<(f64, Hit)>();
         if bin.opaque.is_empty() && bin.transparent.is_empty() {
             continue;
         }
@@ -186,8 +260,59 @@ pub fn paint(
             (left + TILE).min(size[0]),
             (top + TILE).min(size[1]),
         ];
-        paint_tile(bin, &bins.sources, rect, target, size[0]);
+        if let Some((_, layer)) = cache.filter(|_| !bin.moving) {
+            let pixels = layer.tiles[i].get_or_init(|| {
+                let mut rgba = Box::new([[0; 4]; TILE * TILE]);
+                paint_tile(bin, &bins.sources, rect, rgba.as_flattened_mut(), TILE);
+                rgba
+            });
+            for y in top..rect[3] {
+                let row = (y - top) * TILE;
+                for x in left..rect[2] {
+                    let color = pixels[row + x - left];
+                    if color[3] != 0 {
+                        composite(target, size[0], x, y, color);
+                    }
+                }
+            }
+        } else {
+            paint_tile(
+                bin,
+                &bins.sources,
+                rect,
+                &mut target[(top * size[0] + left) * 4..],
+                size[0],
+            );
+        }
+        bin.moving = false;
+        bin.opaque.clear();
+        bin.transparent.clear();
     }
+    // Retain capacity only. No scene, pixel, depth, lighting or vertex
+    // state can survive the next call. Worker exit releases all memory.
+    let mut spare = Workspace::default();
+    if retained <= 6 << 20 {
+        spare.tiles = bins.tiles;
+    }
+    for src in bins.sources {
+        if let std::borrow::Cow::Owned(mut v) = src.vertices {
+            if v.capacity() > spare.vertices.capacity()
+                && v.capacity() * size_of::<Point3>() <= 1 << 20
+            {
+                v.clear();
+                spare.vertices = v;
+            }
+        }
+        if let Some(mut v) = src.lighting {
+            if v.capacity() > spare.lighting.capacity()
+                && v.capacity() * size_of::<LightVertex>() <= 1 << 20
+            {
+                v.clear();
+                spare.lighting = v;
+            }
+        }
+    }
+    WORK.set(spare);
     Ok(())
 }
 
@@ -229,10 +354,23 @@ struct Hit {
 }
 #[derive(Default)]
 struct Bin {
+    moving: bool,
     opaque: Vec<Hit>,
     transparent: Vec<(f64, Hit)>,
 }
+#[derive(Default)]
+struct Workspace {
+    tiles: Vec<Bin>,
+    vertices: Vec<Point3>,
+    lighting: Vec<LightVertex>,
+}
+thread_local! {
+    static WORK:std::cell::Cell<Workspace>=std::cell::Cell::new(Workspace::default());
+}
 struct Bins<'a> {
+    moving: bool,
+    vertices: Vec<Point3>,
+    lighting: Vec<LightVertex>,
     tiles: Vec<Bin>,
     cols: usize,
     size: [usize; 2],
@@ -317,6 +455,29 @@ struct LightVertex {
 type Attributes<'a> = (&'a [Point3], &'a [[u8; 3]]);
 
 impl<'a> Bins<'a> {
+    fn stroke(
+        &mut self,
+        points: &'a [Point3],
+        color: [u8; 4],
+        pen: (f64, f64),
+    ) -> Result<(u32, usize), String> {
+        let count = self.sources.len();
+        if let Some(last) = self.sources.last_mut() {
+            if last.stroke == Some(pen) && last.color == premultiply(color) {
+                if let std::borrow::Cow::Owned(v) = &mut last.vertices {
+                    let start = v.len();
+                    if start
+                        .checked_add(points.len())
+                        .is_some_and(|n| n <= u32::MAX as usize)
+                    {
+                        v.extend(points.iter().map(|&p| project(p, self.transform)));
+                        return Ok(((count - 1) as u32, start));
+                    }
+                }
+            }
+        }
+        Ok((self.source(points, None, color, Some(pen))?, 0))
+    }
     fn source(
         &mut self,
         v: &'a [Point3],
@@ -332,22 +493,24 @@ impl<'a> Bins<'a> {
         let vertices = if self.transform == [1., 0., 0., 1., 0., 0.] {
             Cow::Borrowed(v)
         } else {
-            Cow::Owned(v.iter().map(|&p| project(p, self.transform)).collect())
+            let mut projected = std::mem::take(&mut self.vertices);
+            projected.extend(v.iter().map(|&p| project(p, self.transform)));
+            Cow::Owned(projected)
         };
         let lighting = attributes.map(|(normals, colors)| {
             let lookup = &color_tables().linear;
-            normals
-                .iter()
-                .enumerate()
-                .map(|(i, n)| LightVertex {
+            let mut lights = std::mem::take(&mut self.lighting);
+            lights.extend(normals.iter().enumerate().map(|(i, n)| {
+                LightVertex {
                     normal: n.map(|v| v as f32),
                     albedo: colors
                         .get(i)
                         .copied()
                         .unwrap_or([color[0], color[1], color[2]])
                         .map(|v| lookup[v as usize]),
-                })
-                .collect::<Vec<_>>()
+                }
+            }));
+            lights
         });
         self.sources.push(Source {
             vertices,
@@ -361,6 +524,7 @@ impl<'a> Bins<'a> {
         for y in t / TILE..=(b - 1) / TILE {
             for x in l / TILE..=(r - 1) / TILE {
                 let tile = &mut self.tiles[y * self.cols + x];
+                tile.moving |= self.moving;
                 let (u, v) = (x * TILE, y * TILE);
                 let hit = Hit {
                     src,
@@ -467,6 +631,10 @@ impl Geometry {
                 let offsets_a = e0.offsets();
                 let offsets_b = e1.offsets();
                 let offsets_c = e2.offsets();
+                // The largest offset on each edge bounds every sample in a
+                // pixel. Keep ties for the inclusive edge rule below.
+                let high = |[a, b, c, d]: [f64; 4]| a.max(b).max(c.max(d));
+                let (max_a, max_b, max_c) = (high(offsets_a), high(offsets_b), high(offsets_c));
                 let [z0, z1, z2] = tri.depths;
                 let dz1 = z1 - z0;
                 let dz2 = z2 - z0;
@@ -476,6 +644,9 @@ impl Geometry {
                         let a0 = e0.at(x as f64, y as f64);
                         let b0 = e1.at(x as f64, y as f64);
                         let c0 = e2.at(x as f64, y as f64);
+                        if a0 + max_a < 0. || b0 + max_b < 0. || c0 + max_c < 0. {
+                            continue;
+                        }
                         for i in 0..SAMPLES {
                             let a = a0 + offsets_a[i];
                             let b = b0 + offsets_b[i];
@@ -512,29 +683,61 @@ impl Geometry {
         }
     }
 }
+fn composite(target: &mut [u8], width: usize, x: usize, y: usize, src: [u8; 4]) {
+    let i = (y * width + x) * 4;
+    let dst = &mut target[i..i + 4];
+    dst.copy_from_slice(&over(src, [dst[0], dst[1], dst[2], dst[3]]));
+}
+
 fn paint_tile(bin: &Bin, sources: &[Source<'_>], rect: Bounds, target: &mut [u8], width: usize) {
     let [left, top, right, bottom] = rect;
     let mut depth = [f64::INFINITY; TILE_SAMPLES];
     let mut colors = [[0; 4]; TILE_SAMPLES];
-    // Only the winning sample needs lighting. Keep references to the hit
-    // instead of copying the normals and albedo into the depth buffer.
-    let mut lighting = [None; TILE_SAMPLES];
-    for hit in &bin.opaque {
-        let src = &sources[hit.src as usize];
-        hit.geometry(src)
-            .samples(hit.rect(left, top), left, top, |i, z, uv, _, _| {
-                if z <= depth[i] {
-                    depth[i] = z;
-                    colors[i] = src.color;
-                    lighting[i] = src.lighting.is_some().then_some((hit, uv));
-                }
-            });
-    }
-    for (i, entry) in lighting.iter().enumerate() {
-        if let Some((hit, uv)) = entry {
-            let pixel = i / SAMPLES;
-            let material = hit.material(&sources[hit.src as usize]).unwrap();
-            colors[i] = shade(material, *uv, 255, left + pixel % TILE, top + pixel / TILE);
+    if bin
+        .opaque
+        .iter()
+        .any(|h| sources[h.src as usize].lighting.is_some())
+    {
+        // Only the winning sample needs lighting. Keep references to the hit
+        // instead of copying the normals and albedo into the depth buffer.
+        let mut lighting = [None; TILE_SAMPLES];
+        for hit in &bin.opaque {
+            let src = &sources[hit.src as usize];
+            hit.geometry(src)
+                .samples(hit.rect(left, top), left, top, |i, z, uv, _, _| {
+                    if z <= depth[i] {
+                        depth[i] = z;
+                        colors[i] = src.color;
+                        lighting[i] = src.lighting.is_some().then_some((hit, uv));
+                    }
+                });
+        }
+        let table = &color_tables().srgb;
+        for (i, entry) in lighting.iter().enumerate() {
+            if let Some((hit, uv)) = entry {
+                let pixel = i / SAMPLES;
+                let material = hit.material(&sources[hit.src as usize]).unwrap();
+                colors[i] = shade(
+                    table,
+                    material,
+                    *uv,
+                    255,
+                    left + pixel % TILE,
+                    top + pixel / TILE,
+                );
+            }
+        }
+    } else {
+        // Masks, unlit meshes and strokes need no deferred shading buffer.
+        for hit in &bin.opaque {
+            let src = &sources[hit.src as usize];
+            hit.geometry(src)
+                .samples(hit.rect(left, top), left, top, |i, z, _, _, _| {
+                    if z <= depth[i] {
+                        depth[i] = z;
+                        colors[i] = src.color;
+                    }
+                });
         }
     }
     let bin = &bin.transparent;
@@ -542,27 +745,29 @@ fn paint_tile(bin: &Bin, sources: &[Source<'_>], rect: Bounds, target: &mut [u8]
     while let Some((_, hit)) = bin.get(cursor) {
         let src = &sources[hit.src as usize];
         if src.stroke.is_some() {
-            // A join belongs to the same stroke. Composite it only once.
-            let mut covered = [false; TILE_SAMPLES];
+            // Blend only the first visible hit per stroke and sample. A bitset
+            // avoids a second scan over the whole tile for every short stroke.
+            let mut covered = [0u64; TILE_SAMPLES.div_ceil(64)];
             while let Some((_, part)) = bin.get(cursor).filter(|(_, p)| p.src == hit.src) {
                 part.geometry(src)
                     .samples(part.rect(left, top), left, top, |i, z, _, _, _| {
-                        covered[i] |= z <= depth[i]
+                        let word = &mut covered[i / 64];
+                        let bit = 1u64 << (i % 64);
+                        if z <= depth[i] && *word & bit == 0 {
+                            *word |= bit;
+                            colors[i] = over(src.color, colors[i]);
+                        }
                     });
                 cursor += 1;
-            }
-            for (dst, covered) in colors.iter_mut().zip(covered) {
-                if covered {
-                    *dst = over(src.color, *dst)
-                }
             }
         } else {
             let material = hit.material(src);
             hit.geometry(src)
                 .samples(hit.rect(left, top), left, top, |i, z, uv, x, y| {
                     if z <= depth[i] {
-                        let color =
-                            material.map_or(src.color, |m| shade(m, uv, src.color[3], x, y));
+                        let color = material.map_or(src.color, |m| {
+                            shade(&color_tables().srgb, m, uv, src.color[3], x, y)
+                        });
                         colors[i] = over(color, colors[i]);
                     }
                 });
@@ -580,7 +785,7 @@ fn paint_tile(bin: &Bin, sources: &[Source<'_>], rect: Bounds, target: &mut [u8]
                 ((u16::from(a[j]) + u16::from(b[j]) + u16::from(c[j]) + u16::from(d[j]) + 2) / 4)
                     as u8
             });
-            let i = (y * width + x) * 4;
+            let i = ((y - top) * width + x - left) * 4;
             let dst = &mut target[i..i + 4];
             dst.copy_from_slice(&over(src, [dst[0], dst[1], dst[2], dst[3]]));
         }
@@ -635,7 +840,15 @@ fn color_tables() -> &'static ColorTables {
     })
 }
 
-fn shade([a, b, c]: [&LightVertex; 3], [u, v]: [f64; 2], alpha: u8, x: usize, y: usize) -> [u8; 4] {
+#[inline]
+fn shade(
+    table: &[f32; COLOR_STEPS + 1],
+    [a, b, c]: [&LightVertex; 3],
+    [u, v]: [f64; 2],
+    alpha: u8,
+    x: usize,
+    y: usize,
+) -> [u8; 4] {
     let (u, v) = (u as f32, v as f32);
     let interpolate = |a: [f32; 3], b: [f32; 3], c: [f32; 3]| {
         std::array::from_fn(|i| a[i] + u * (b[i] - a[i]) + v * (c[i] - a[i]))
@@ -659,12 +872,13 @@ fn shade([a, b, c]: [&LightVertex; 3], [u, v]: [f64; 2], alpha: u8, x: usize, y:
     // gradient, without temporal flicker or noise in flat legacy materials.
     const BAYER: [[u8; 4]; 4] = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
     let dither = (f32::from(BAYER[y % 4][x % 4]) + 0.5) / 16. - 0.5;
-    let table = &color_tables().srgb;
     let rgb = linear.map(|channel| {
         let coord = (channel * light + shine).clamp(0., 1.) * COLOR_STEPS as f32;
-        let i = (coord as usize).min(COLOR_STEPS - 1);
+        // The lookup coordinate is bounded by COLOR_STEPS (4096).
+        let i = usize::from(coord as u16).min(COLOR_STEPS - 1);
         let encoded = table[i] + (coord - i as f32) * (table[i + 1] - table[i]);
-        (encoded + dither).round().clamp(0., 255.) as u8
+        // The float-to-u8 conversion already saturates after rounding.
+        (encoded + dither).round() as u8
     });
     premultiply([rgb[0], rgb[1], rgb[2], alpha])
 }

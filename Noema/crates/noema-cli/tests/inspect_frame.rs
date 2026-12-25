@@ -194,30 +194,11 @@ fn panel_samples_use_the_evaluated_view_origin_and_duplicate_geometry_is_referen
 }
 
 #[test]
-fn legacy_payload_validates_and_distinguishes_a_missing_world_measurement() {
-    let mut legacy =
-        noema_solver::solve(&noema_dsl::parse(SOURCE).unwrap(), &Default::default()).unwrap();
-    legacy.frame_semantics = None;
-    noema_ir::seal(&mut legacy).unwrap();
-    let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join("old.ir.json");
-    fs::write(&path, serde_json::to_vec(&legacy).unwrap()).unwrap();
-    let r = row(&path, &["--time", "1", "--select", "graph,x"]);
-    assert_eq!(r["readings"]["graph"]["status"], "missing_semantics");
-    assert_eq!(r["readings"]["x"]["value"], 1.);
-    let raw = Command::new(env!("CARGO_BIN_EXE_noema"))
-        .arg("inspect-ir")
-        .arg(path)
-        .args(["--time", "1"])
-        .output()
-        .unwrap();
-    assert!(raw.status.success());
-    let f: Value = serde_json::from_slice(&raw.stdout).unwrap();
-    assert!(f["draws"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .any(|d| d["id"]["math_id"] == "graph"));
+fn resolved_input_requires_current_measurement_metadata() {
+    let ir = noema_solver::solve(&noema_dsl::parse(SOURCE).unwrap(), &Default::default()).unwrap();
+    let mut raw = serde_json::to_value(&ir).unwrap();
+    raw.as_object_mut().unwrap().remove("frame_semantics");
+    assert!(serde_json::from_value::<noema_ir::ResolvedScene>(raw).is_err());
 }
 
 #[test]
@@ -251,4 +232,78 @@ fn selected_callout_exposes_the_projected_leader_and_text_in_its_view() {
         annotation["lines"][0]["bounds"].as_array().unwrap().len(),
         4
     );
+}
+
+#[test]
+fn native_preview_writes_png_and_rejects_removed_web_routes() {
+    let dir = tempfile::tempdir().unwrap();
+    let input = dir.path().join("source.noema");
+    fs::write(&input, SOURCE).unwrap();
+    let preview = |file: &str| {
+        Command::new(env!("CARGO_BIN_EXE_noema"))
+            .arg("preview")
+            .arg(&input)
+            .arg("-o")
+            .arg(dir.path().join(file))
+            .output()
+            .unwrap()
+            .status
+            .success()
+    };
+    assert!(preview("still.png"));
+    assert!(fs::read(dir.path().join("still.png"))
+        .unwrap()
+        .starts_with(b"\x89PNG"));
+    assert!(!preview("old.html"));
+    assert!(!dir.path().join("old.html").exists());
+    assert!(!Command::new(env!("CARGO_BIN_EXE_noema"))
+        .args(["serve", "--help"])
+        .output()
+        .unwrap()
+        .status
+        .success());
+}
+
+#[test]
+fn one_explicit_local_sheet_preserves_every_requested_frame_and_metric() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("scene.noema.json");
+    fs::write(
+        &path,
+        r#"{"width":320,"fps":16,"id":"spin","kind":"rotation","seconds":3}"#,
+    )
+    .unwrap();
+    let times = (0..48).map(|k| k as f64 / 16.).collect::<Vec<_>>();
+    let shots = serde_json::json!([{"chapter":"spin","at":times,"metrics":["re"]}]).to_string();
+    let out = Command::new(env!("CARGO_BIN_EXE_noema"))
+        .current_dir(dir.path())
+        .arg("film")
+        .arg(&path)
+        .args(["draft", "--shots", &shots, "-o", "sheet.png"])
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let result: Value = serde_json::from_slice(&out.stdout).unwrap();
+    let tiles = result["tiles"]
+        .as_array()
+        .expect("expected one complete sheet");
+    let png = tiny_skia::Pixmap::load_png(dir.path().join("sheet.png")).unwrap();
+    assert_eq!(tiles.len(), 48);
+    for (i, t) in tiles.iter().enumerate() {
+        assert_eq!(t["frame"], i);
+        assert!(t["metrics"]["re"].is_number());
+        let [x, y, w, h]: [u32; 4] = serde_json::from_value(t["rect"].clone()).unwrap();
+        assert!(x + w <= png.width() && y + h <= png.height());
+    }
+    let out = Command::new(env!("CARGO_BIN_EXE_noema"))
+        .arg("film")
+        .arg(&path)
+        .args(["preview", "--shots", &shots])
+        .output()
+        .unwrap();
+    assert!(!out.status.success());
 }

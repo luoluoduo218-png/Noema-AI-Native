@@ -1,7 +1,7 @@
 use noema_ir::{Draw, Key, ResolvedScene, Shape, Track, VisualInstanceId};
 use noema_render::{draw_mask, export_video_stream, rgba, CpuRenderer};
 fn scene() -> ResolvedScene {
-    serde_json::from_value(serde_json::json!({"ir_schema_version":1,"dsl_version":"0.2","name":"probe","seed":1,"content_hash":"","font_manifest_sha256":"","viewport":[32,32],"background":[18,25,41,255],"duration":1,"beats":[],"cues":[],"phrase_barriers":[],"camera_track":[],"assets":{},"tracks":[],"diagnostics":[]})).unwrap()
+    serde_json::from_value(serde_json::json!({"ir_schema_version":1,"frame_semantics":{"entities":{},"ticks":{}},"dsl_version":"0.2","name":"probe","seed":1,"content_hash":"","font_manifest_sha256":"","viewport":[32,32],"background":[18,25,41,255],"duration":1,"beats":[],"cues":[],"phrase_barriers":[],"camera_track":[],"assets":{},"tracks":[],"diagnostics":[]})).unwrap()
 }
 fn draw(name: &str, layer: i32, shape: Shape, color: [u8; 4]) -> Draw {
     Draw {
@@ -71,6 +71,44 @@ fn rotated_grid_resolves_half_coverage_over_translucent_background() {
     let frame = rgba(&ir, 0., 32, 32).unwrap();
     // Two of four sample positions lie inside x+y <= 32 in this pixel.
     assert_eq!(pixel(&frame, 15, 16), [170, 0, 85, 192]);
+}
+
+#[test]
+fn triangle_keeps_a_sample_exactly_on_its_inclusive_edge() {
+    let mut ir = scene();
+    ir.background = [0, 0, 255, 255];
+    let shape = Shape::Mesh {
+        vertices: vec![[12.875, 4., 0.], [28., 4., 0.], [12.875, 28., 0.]],
+        faces: vec![[0, 1, 2]],
+    };
+    ir.tracks
+        .push(track(draw("edge", 0, shape, [255, 0, 0, 255])));
+    let frame = rgba(&ir, 0., 32, 32).unwrap();
+    assert_eq!(pixel(&frame, 12, 9), [64, 0, 191, 255]);
+}
+
+#[test]
+fn transparent_stroke_blends_once_after_a_hidden_segment_across_tiles() {
+    let mut ir = scene();
+    ir.tracks
+        .push(track(draw("surface", 0, triangle(0.), [0, 0, 255, 255])));
+    let stroke = Shape::SurfaceCurve {
+        points: vec![
+            [5., 8.5, 1.],
+            [24., 8.5, 1.],
+            [24., 8.5, -1.],
+            [5., 8.5, -1.],
+            [24., 8.5, -1.],
+        ],
+        width: 2.,
+        depth_bias: 0.,
+    };
+    ir.tracks
+        .push(track(draw("stroke", 1, stroke, [255, 0, 0, 128])));
+    let frame = rgba(&ir, 0., 32, 32).unwrap();
+    for x in [9, 15, 16, 18] {
+        assert_eq!(pixel(&frame, x, 8), [128, 0, 127, 255]);
+    }
 }
 
 #[test]
@@ -185,8 +223,11 @@ fn parallel_chunks_follow_sequential_frame_order() {
     ir.tracks.push(t);
     let mut raw = Vec::new();
     export_video_stream(&ir, &CpuRenderer::new(&ir), 35, 32, 32, &mut raw).unwrap();
-    for (i, b) in raw.chunks_exact(32 * 32 * 4).enumerate() {
-        assert_eq!(b, rgba(&ir, i as f64 / 35., 32, 32).unwrap());
+    let (frames, trailing) = raw.as_chunks::<{ 32 * 32 * 4 }>();
+    assert!(trailing.is_empty());
+    assert_eq!(frames.len(), 35);
+    for (i, b) in frames.iter().enumerate() {
+        assert_eq!(b.as_slice(), rgba(&ir, i as f64 / 35., 32, 32).unwrap());
     }
 }
 #[cfg(feature = "gpu")]
@@ -393,4 +434,34 @@ fn grid_builder_derives_finite_camera_normals_and_validates_attributes() {
         unreachable!()
     };
     assert!(normals.iter().flatten().all(|x| x.is_finite()));
+}
+
+#[test]
+fn extracted_isoline_obeys_occlusion_and_retains_antialiasing() {
+    let mut ir = scene();
+    let surface = triangle(1.);
+    let path = surface
+        .surface_contours(&[0., 0., 24.], &[4.5])
+        .unwrap()
+        .remove(0);
+    ir.tracks
+        .push(track(draw("surface", 0, surface, [0, 0, 255, 255])));
+    ir.tracks.push(track(draw(
+        "isolines",
+        1,
+        path.into_curve(2., 0.001),
+        [255, 255, 255, 255],
+    )));
+    let front = Shape::Mesh {
+        vertices: vec![[11., 5., 0.], [17., 5., 0.], [14., 16., 0.]],
+        faces: vec![[0, 1, 2]],
+    };
+    ir.tracks
+        .push(track(draw("occluder", 2, front, [255, 0, 0, 255])));
+    let frame = rgba(&ir, 0., 32, 32).unwrap();
+    assert_eq!(pixel(&frame, 8, 8), [255; 4]);
+    assert_eq!(pixel(&frame, 13, 8), [255, 0, 0, 255]);
+    assert_eq!(pixel(&frame, 18, 8), [255; 4]);
+    let edge = pixel(&frame, 8, 7);
+    assert!(edge[0] > 0 && edge[0] < 255 && edge[2] == 255);
 }

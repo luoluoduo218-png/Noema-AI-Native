@@ -1,7 +1,7 @@
 mod claims;
 pub use claims::*;
 mod clock;
-pub use clock::{FrameClock, EXPORT_FPS, PREVIEW_FPS};
+pub use clock::{FrameClock, EXPORT_FPS};
 mod captions;
 pub use captions::CaptionSpan;
 pub mod callout;
@@ -528,8 +528,7 @@ pub struct ResolvedScene {
     pub diagnostics: Vec<Diagnostic>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub parameters: BTreeMap<String, ParameterTrack>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub frame_semantics: Option<FrameSemantics>,
+    pub frame_semantics: FrameSemantics,
     #[serde(default, skip_serializing_if = "MotionPlan::is_empty")]
     pub motion: MotionPlan,
 }
@@ -595,7 +594,9 @@ mod evaluate;
 pub mod raster3d;
 pub use evaluate::*;
 mod contours;
+mod surface_contours;
 pub use contours::*;
+pub use surface_contours::{SurfaceContour, SurfacePoint};
 mod plot;
 pub use plot::*;
 mod motion;
@@ -604,5 +605,3 @@ mod samples;
 pub use samples::SampleSpan;
 mod integrity;
 pub use integrity::*;
-#[cfg(target_arch = "wasm32")]
-mod wasm;

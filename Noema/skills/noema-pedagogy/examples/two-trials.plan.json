@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "question": "How likely are two independent successes?",
-  "transfer": "Does the square rule hold if the outcomes always agree?",
+  "question": "两次独立试验都成功的概率是多少？",
+  "transfer": "若两次结果完全相同，平方公式还成立吗？",
   "goals": [
     {
       "during": "vary",

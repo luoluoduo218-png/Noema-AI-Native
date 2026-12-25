@@ -768,15 +768,10 @@ fn hypothesis(
 ) -> Result<bool> {
     let claim = format!("{predicate}({})", entities.join(","));
     let key = format!("!assumption:{claim}");
-    if let Some(existing) = scene.world.get(&key) {
-        if !authored || existing.role == "assumption_explicit" {
-            return Ok(true);
-        }
+    if scene.world.contains_key(&key) {
+        return Ok(true);
     }
-    let explicit_symbol = entities
-        .iter()
-        .any(|entity| scene.world.contains_key(&format!("!symbolic:{entity}")));
-    if explicit_symbol && !authored {
+    if !authored {
         return Err(p.ts[0].err(
             "E_UNPROVEN_ASSERTION",
             format!(
@@ -788,21 +783,9 @@ fn hypothesis(
         key,
         Entity {
             value: Value::Assumption {
-                statement: format!(
-                    "{} {claim} — {reason}",
-                    if authored {
-                        "Assumed"
-                    } else {
-                        "Legacy premise"
-                    }
-                ),
+                statement: format!("Assumed {claim} — {reason}"),
             },
-            role: if authored {
-                "assumption_explicit"
-            } else {
-                "assumption"
-            }
-            .into(),
+            role: "assumption_explicit".into(),
         },
     );
     Ok(true)

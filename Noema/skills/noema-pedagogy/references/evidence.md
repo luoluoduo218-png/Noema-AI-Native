@@ -1,6 +1,6 @@
 # Test the judgment in the shot
 
-Use a JSON object with version 1, question, transfer and goals. The transfer question is for a learner and has no automatic score. Keep the same plan when comparing layouts. Run `noema evidence scene.noema --plan scene.plan.json --fps 60` or MCP evidence with scene_id and the inline plan. Compare a second compiled variant with compare_to. Inspect failed frames. A missing ID, invisible subject or empty window cannot satisfy a goal.
+Use a JSON object with version 1, question, transfer and goals. The transfer question is for a learner and has no automatic score. Keep the same plan when comparing layouts. Attach the plan to the DSL chapter. For an explicit standalone audit use `noema evidence scene.noema --plan scene.plan.json --fps 60`. Inspect failed frames. A missing ID, invisible subject or empty window cannot satisfy a goal.
 
 Each goal specifies during (unique cue or beat ID), entity, at (first, middle, last or all), optional view and skip_seconds for a declared entrance transition, and condition. The window includes its start and excludes its end. A negative gap means two disks overlap.
 

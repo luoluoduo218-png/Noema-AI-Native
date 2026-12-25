@@ -1,5 +1,5 @@
 dsl_version = "0.2"
-scene "Stretch by direction" {
+scene "不同方向的伸长比" {
   world {
     param theta: f64 = 0 as "theta"
     fn length(x) = sqrt((2*cos(x) + sin(x))^2 + sin(x)^2)
@@ -16,7 +16,7 @@ scene "Stretch by direction" {
   beat compare (template: split_canvas_derivation(66%, 34%), phrasing: Settle) {
     slot.canvas: [ax, graph, cursor, ruler]
     slot.formula: [theta, stretch]
-    caption: "The angle varies. Both lengths show the stretch of a unit vector."
+    caption: "横轴是方向角。下方尺长和竖线高度都表示单位向量变换后的长度。"
     cue rotate (duration: range(5s, 5s, pref: 5s)) { sweep(@theta, to: 3.141592653589793) }
   }
 }

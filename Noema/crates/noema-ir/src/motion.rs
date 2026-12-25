@@ -69,6 +69,9 @@ impl MotionPlan {
     }
 
     pub(crate) fn chord<'a>(&'a self, path: &str, time: f64) -> Option<(&'a ChordSpan, ChordPart)> {
+        if self.chords.is_empty() {
+            return None;
+        }
         let (base, part) = if let Some(base) = path.strip_suffix("/point/0") {
             (base, ChordPart::First)
         } else if let Some(base) = path.strip_suffix("/point/1") {

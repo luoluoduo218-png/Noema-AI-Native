@@ -1,0 +1,8 @@
+{
+  "aliases":{"real":"re","real_part":"re","imag":"im","imaginary":"im","imaginary_part":"im","centre":"center","ρ":"rho","maximum":"max"},
+  "metrics":{"rotation":["re","im"],"signal":["re","im"],"epicycles":["components","rms","re","im"],"heat":["max","center"],"surface":["max","center"],"image":["radius","rms"],"parametric":["x","y","z","rho"]},
+  "conditional":{"parametric":["scan axis (u by default)","value if scalar"]},
+  "contrast":{"plot":["plot","at","sweep"],"rotation":["turns","phase"],"signal":["terms"],"epicycles":["svg","counts"],"heat":["alpha","modes","until"],"image":["pixels","radius","high_pass"],"surface":["heights"],"parametric":["xyz","probe","sweep","scalar"],"dsl":["source","replace"]},
+  "time":{"at":["local seconds","first","last",{"frame":0}],"plot_hold":1,"frame_base":0,"rounding_ulps":4,"snap_cap":0.000001},
+  "check":["at","metric","value","tolerance"]
+}

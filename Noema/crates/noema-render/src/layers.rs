@@ -1,7 +1,7 @@
 //! Native, ordered screen layers. Buffers can be shared across frames without
 //! converting samples to vector paths, depth-tested meshes or serialized keys.
 use kurbo::Affine;
-use noema_ir::{Color, Point, Rect};
+use noema_ir::{Color, Draw, Point, Rect};
 use std::sync::Arc;
 
 #[derive(Clone, Copy, Debug)]
@@ -24,6 +24,29 @@ fn check([w, h]: [usize; 2], len: usize) -> Result<(), String> {
     }
 }
 impl Image {
+    /// Decode a local PNG without round-tripping through unpremultiplied
+    /// colors. Keep the same 8-bit premultiplied storage as the compositor.
+    pub fn png(bytes: &[u8]) -> Result<Self, String> {
+        if bytes.len() < 24 || &bytes[..8] != b"\x89PNG\r\n\x1a\n" || &bytes[12..16] != b"IHDR" {
+            return Err("expected PNG image".into());
+        }
+        let size =
+            [16, 20].map(|i| u32::from_be_bytes(bytes[i..i + 4].try_into().unwrap()) as usize);
+        if size[0]
+            .checked_mul(size[1])
+            .is_none_or(|n| n == 0 || n > 16 << 20)
+        {
+            return Err("PNG must contain 1..16777216 pixels".into());
+        }
+        let pic = tiny_skia::Pixmap::decode_png(bytes).map_err(|e| e.to_string())?;
+        let pixels = pic.data().as_chunks::<4>().0;
+        check(size, pixels.len())?;
+        Ok(Self {
+            size,
+            opaque: pixels.iter().all(|p| p[3] == 255),
+            pixels: Arc::new(pixels.to_vec()),
+        })
+    }
     /// Row-major straight-alpha RGBA. Storage is premultiplied once, before filtering.
     pub fn rgba(size: [usize; 2], mut pixels: Vec<Color>) -> Result<Self, String> {
         check(size, pixels.len())?;
@@ -79,6 +102,28 @@ impl Image {
                 ((v - i as f64) * 256.).round() as u32,
             )
         };
+        // Both filters sample the original texels on an aligned 1:1 blit.
+        // Nearest sampling also copies scanlines when only the height changes.
+        if wide == nx as f64
+            && x.fract() == 0.
+            && (matches!(sampling, Sampling::Nearest) || (high == ny as f64 && y.fract() == 0.))
+        {
+            let offset = (l as f64 - x) as usize;
+            for j in t..b {
+                let row = (((j as f64 + 0.5 - y) * dy) as usize).min(ny - 1) * nx;
+                let start = row + offset;
+                let src = &self.pixels[start..start + (r - l)];
+                let line = &mut dst[(j * w + l) * 4..(j * w + r) * 4];
+                if self.opaque {
+                    line.copy_from_slice(src.as_flattened());
+                } else {
+                    for (out, &pixel) in line.as_chunks_mut::<4>().0.iter_mut().zip(src) {
+                        over(out, pixel);
+                    }
+                }
+            }
+            return;
+        }
         match sampling {
             Sampling::Nearest => {
                 let xs: Vec<_> = (l..r)
@@ -87,13 +132,8 @@ impl Image {
                 for j in t..b {
                     let row = (((j as f64 + 0.5 - y) * dy) as usize).min(ny - 1) * nx;
                     let line = &mut dst[(j * w + l) * 4..(j * w + r) * 4];
-                    if self.opaque && wide == nx as f64 && x.fract() == 0. {
-                        let start = row + xs[0];
-                        line.copy_from_slice(self.pixels[start..start + r - l].as_flattened());
-                    } else {
-                        for (out, &i) in line.as_chunks_mut::<4>().0.iter_mut().zip(&xs) {
-                            over(out, self.pixels[row + i])
-                        }
+                    for (out, &i) in line.as_chunks_mut::<4>().0.iter_mut().zip(&xs) {
+                        over(out, self.pixels[row + i])
                     }
                 }
             }
@@ -101,24 +141,80 @@ impl Image {
                 let xs: Vec<_> = (l..r)
                     .map(|i| lerp((i as f64 + 0.5 - x) * dx, nx))
                     .collect();
+                // Upscaled opaque maps reuse horizontal weights for many rows.
+                // Keep the exact 8-bit fractional part until the final rounding.
+                if self.opaque && dy <= 0.5 && r - l >= 64 && b - t >= 4 {
+                    let mut top = vec![[0u16; 3]; xs.len()];
+                    let mut bottom = top.clone();
+                    let mut prior = None;
+                    let fill = |row: usize, line: &mut [[u16; 3]]| {
+                        let input = &self.pixels[row * nx..(row + 1) * nx];
+                        for (out, &(i, k, u)) in line.iter_mut().zip(&xs) {
+                            *out = std::array::from_fn(|c| {
+                                u16::from(input[i][c]) * (256 - u as u16)
+                                    + u16::from(input[k][c]) * u as u16
+                            });
+                        }
+                    };
+                    for j in t..b {
+                        let (a, b, v) = lerp((j as f64 + 0.5 - y) * dy, ny);
+                        if prior != Some((a, b)) {
+                            if prior.is_some_and(|(_, k)| k == a) {
+                                std::mem::swap(&mut top, &mut bottom);
+                            } else {
+                                fill(a, &mut top);
+                            }
+                            fill(b, &mut bottom);
+                            prior = Some((a, b));
+                        }
+                        let line = &mut dst[(j * w + l) * 4..(j * w + r) * 4];
+                        for ((out, p), q) in line
+                            .as_chunks_mut::<4>()
+                            .0
+                            .iter_mut()
+                            .zip(&top)
+                            .zip(&bottom)
+                        {
+                            let mix = |i: usize| {
+                                ((u32::from(p[i]) * (256 - v) + u32::from(q[i]) * v + 32768) >> 16)
+                                    as u8
+                            };
+                            *out = [mix(0), mix(1), mix(2), 255];
+                        }
+                    }
+                    return;
+                }
                 for j in t..b {
                     let (a, b, v) = lerp((j as f64 + 0.5 - y) * dy, ny);
                     let line = &mut dst[(j * w + l) * 4..(j * w + r) * 4];
-                    for (out, &(i, k, u)) in line.as_chunks_mut::<4>().0.iter_mut().zip(&xs) {
-                        let blend = |row: usize, c: usize| {
-                            u32::from(self.pixels[row * nx + i][c]) * (256 - u)
-                                + u32::from(self.pixels[row * nx + k][c]) * u
-                        };
-                        over(
-                            out,
-                            std::array::from_fn(|c| {
-                                ((blend(a, c) * (256 - v) + blend(b, c) * v + 32768) >> 16) as u8
-                            }),
-                        );
+                    let line = line.as_chunks_mut::<4>().0;
+                    if self.opaque {
+                        for (out, &x) in line.iter_mut().zip(&xs) {
+                            let [r, g, b] = self.bilinear(x, (a, b, v));
+                            *out = [r, g, b, 255];
+                        }
+                    } else {
+                        for (out, &x) in line.iter_mut().zip(&xs) {
+                            over(out, self.bilinear(x, (a, b, v)));
+                        }
                     }
                 }
             }
         }
+    }
+    // Use the same rounding for RGB and premultiplied RGBA. An opaque
+    // source has a constant alpha channel and needs no destination read.
+    #[inline(always)]
+    fn bilinear<const N: usize>(
+        &self,
+        (i, k, u): (usize, usize, u32),
+        (a, b, v): (usize, usize, u32),
+    ) -> [u8; N] {
+        let blend = |row: usize, c: usize| {
+            u32::from(self.pixels[row * self.size[0] + i][c]) * (256 - u)
+                + u32::from(self.pixels[row * self.size[0] + k][c]) * u
+        };
+        std::array::from_fn(|c| ((blend(a, c) * (256 - v) + blend(b, c) * v + 32768) >> 16) as u8)
     }
 }
 #[inline]
@@ -215,6 +311,8 @@ enum Content<'a> {
     Picture(Rect, &'a Image, Sampling),
     Pixels([i32; 2], &'a Image),
     Cloud(&'a PointBatch),
+    Depth(&'a [Draw]),
+    Fixed(&'a Arc<Vec<Draw>>),
 }
 /// Insert before the indexed draw, or at draws.len() for a foreground overlay.
 pub struct Layer<'a> {
@@ -241,7 +339,29 @@ impl<'a> Layer<'a> {
             content: Content::Cloud(cloud),
         }
     }
-    pub(crate) fn paint(&self, dst: &mut [u8], w: u32, h: u32, tr: Affine) -> Result<(), String> {
+    /// Borrow geometry at its actual place in the screen stack. Dynamic
+    /// depth shapes that follow are rasterized together with this slice.
+    pub fn depth(before: usize, draws: &'a [Draw]) -> Self {
+        Self {
+            before,
+            content: Content::Depth(draws),
+        }
+    }
+    /// Keep the immutable geometry in one Arc across frames.
+    pub fn fixed_depth(before: usize, draws: &'a Arc<Vec<Draw>>) -> Self {
+        Self {
+            before,
+            content: Content::Fixed(draws),
+        }
+    }
+    pub(crate) fn paint(
+        &self,
+        dst: &mut [u8],
+        w: u32,
+        h: u32,
+        tr: Affine,
+        depth: impl FnOnce(&[Draw], Option<&Arc<Vec<Draw>>>, &mut [u8]) -> Result<(), String>,
+    ) -> Result<(), String> {
         let [s, _, _, _, tx, ty] = tr.as_coeffs();
         let size = [w as usize, h as usize];
         match self.content {
@@ -259,7 +379,54 @@ impl<'a> Layer<'a> {
                 Sampling::Nearest,
             ),
             Content::Cloud(points) => points.paint(dst, size, s, tx, ty),
+            Content::Depth(draws) => return depth(draws, None, dst),
+            Content::Fixed(draws) => return depth(draws, Some(draws), dst),
         }
         Ok(())
+    }
+}
+
+// Weak identity keeps the allocation unique without retaining a large source image.
+pub(super) struct PictureKey(Rect, std::sync::Weak<Vec<Color>>);
+impl PictureKey {
+    pub fn matches(&self, l: &Layer<'_>) -> bool {
+        matches!(l.content, Content::Picture(r,p,Sampling::Bilinear)
+            if l.before==0 && r==self.0 && self.1.as_ptr()==Arc::as_ptr(&p.pixels))
+    }
+}
+impl Layer<'_> {
+    pub(super) fn backdrop(&self) -> Option<PictureKey> {
+        match self.content {
+            Content::Picture(r, p, Sampling::Bilinear) if self.before == 0 => {
+                Some(PictureKey(r, Arc::downgrade(&p.pixels)))
+            }
+            _ => None,
+        }
+    }
+}
+
+#[test]
+fn upscaled_rows_match_direct_bilinear_including_clipping() {
+    for ny in [1, 2, 11] {
+        let mut src = Image::rgba(
+            [17, ny],
+            (0..17 * ny)
+                .map(|i| [(i * 89) as u8, (i * 53) as u8, 255, 255])
+                .collect(),
+        )
+        .unwrap();
+        for rect in [
+            [0., 0., 114., 51.],
+            [-3.8, -21.1, 115.9, 74.65],
+            [2.5, 3.5, 75., 34.],
+        ] {
+            let mut actual = vec![47; 114 * 51 * 4];
+            let mut expected = actual.clone();
+            src.opaque = true;
+            src.paint(&mut actual, [114, 51], rect, Sampling::Bilinear);
+            src.opaque = false;
+            src.paint(&mut expected, [114, 51], rect, Sampling::Bilinear);
+            assert!(actual == expected, "{ny} {rect:?}");
+        }
     }
 }

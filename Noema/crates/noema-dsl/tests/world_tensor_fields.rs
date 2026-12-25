@@ -82,10 +82,10 @@ fn distinguishes_hypotheses_from_contracted_bianchi_with_explicit_provenance() {
         scalar R = trace(g, R_munu)
         tensor G = R_munu - (1 / 2) * R * g
         operator nabla = levi_civita_connection(g)
-        assert non_singular(g)
+        assume non_singular(g)
         assert metric_compatible(nabla, g)
-        assert divergence_free(nabla, T)
-        assert divergence_free(nabla, G)
+        assume divergence_free(nabla, T)
+        assume divergence_free(nabla, G)
     "#;
     let assumptions = |source: &str| {
         scene(source)

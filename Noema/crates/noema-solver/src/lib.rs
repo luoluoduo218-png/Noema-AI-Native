@@ -965,7 +965,7 @@ fn solve_inner(
         d.severity = "Warning".into();
         diagnostics.push(d);
     }
-    let frame_semantics = Some(FrameSemantics {
+    let frame_semantics = FrameSemantics {
         measures,
         readouts: scene
             .world
@@ -980,7 +980,7 @@ fn solve_inner(
             .collect(),
         entities,
         ticks: std::mem::take(&mut assets.tick_bindings),
-    });
+    };
     if let Some(e) = &edit {
         e.restore(&mut assets);
     }

@@ -1,9 +1,9 @@
-use noema_dsl::{migrate, parse};
+use noema_dsl::parse;
 use noema_ir::Value;
 
 const EXAMPLE: &str = include_str!("../../../examples/eigenvector.noema");
 #[test]
-fn complete_rfc_source_survives_migration_without_losing_data() {
+fn complete_source_keeps_authored_data() {
     let scene = parse(EXAMPLE).unwrap();
     assert_eq!(scene.beats.len(), 2);
     assert_eq!(scene.equations.len(), 3);
@@ -17,10 +17,6 @@ fn complete_rfc_source_survives_migration_without_losing_data() {
         scene.beats[0].cues[0].narration_span.as_deref(),
         Some("span_01")
     );
-    let migrated = migrate(EXAMPLE).unwrap();
-    assert_eq!(scene, parse(&migrated).unwrap());
-    assert_eq!(migrated, migrate(&migrated).unwrap());
-    assert!(migrated.contains("// Settle = Phrase Barrier"));
 }
 #[test]
 fn checks_bad_assertions_shapes_rewrites_and_version() {
@@ -37,7 +33,7 @@ fn checks_bad_assertions_shapes_rewrites_and_version() {
         "E_REWRITE_UNVERIFIED"
     );
     assert_eq!(
-        parse(&EXAMPLE.replace("\"0.1\"", "\"99.0\""))
+        parse(&EXAMPLE.replace("\"0.2\"", "\"99.0\""))
             .unwrap_err()
             .code,
         "E_DSL_VERSION"
@@ -52,10 +48,14 @@ fn checks_bad_assertions_shapes_rewrites_and_version() {
     assert!(parse(&EXAMPLE.replace("v0, e1, e2]", "bad, e1, e2]")).is_err());
 }
 #[test]
-fn migration_renames_only_legacy_beat_fields() {
-    let s = EXAMPLE.replace("phrasing:", "phrase:");
-    assert!(migrate(&s).unwrap().contains("phrasing: Settle"));
-    assert!(parse(&s.replace("\"0.1\"", "\"0.2\"")).is_err());
+fn accepts_only_current_version_and_beat_options() {
+    assert!(parse(&EXAMPLE.replace("phrasing:", "phrase:")).is_err());
+    assert_eq!(
+        parse(&EXAMPLE.replace("\"0.2\"", "\"0.1\""))
+            .unwrap_err()
+            .code,
+        "E_DSL_VERSION"
+    );
 }
 #[test]
 fn math_world_curves_assertions_and_mesh() {
@@ -105,5 +105,4 @@ fn bundled_teaching_skill_emits_an_executable_script() {
         .actions
         .iter()
         .any(|a| a.kind == "reveal_steps" && a.stagger == Some(0.45)));
-    assert_eq!(parse(&migrate(s).unwrap()).unwrap(), scene);
 }

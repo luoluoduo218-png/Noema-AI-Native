@@ -43,13 +43,19 @@ fn resample(points: &[Point], closed: bool, n: usize) -> Vec<Point> {
     if points.len() < 2 {
         return vec![points.first().copied().unwrap_or_default(); n];
     }
-    let mut edges = points.to_vec();
-    if closed {
-        edges.push(points[0]);
-    }
-    let mut lengths = vec![0.];
-    for p in edges.windows(2) {
-        lengths.push(lengths.last().unwrap() + libm::hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]));
+    let count = points.len() + usize::from(closed);
+    let vertex = |i: usize| {
+        if i == points.len() {
+            points[0]
+        } else {
+            points[i]
+        }
+    };
+    let mut lengths = Vec::with_capacity(count);
+    lengths.push(0.);
+    for i in 1..count {
+        let (a, b) = (points[i - 1], vertex(i));
+        lengths.push(lengths[i - 1] + libm::hypot(a[0] - b[0], a[1] - b[1]));
     }
     let total = lengths[lengths.len() - 1];
     (0..n)
@@ -58,11 +64,11 @@ fn resample(points: &[Point], closed: bool, n: usize) -> Vec<Point> {
             let k = lengths
                 .partition_point(|l| *l <= d)
                 .saturating_sub(1)
-                .min(edges.len() - 2);
+                .min(count - 2);
             let span = lengths[k + 1] - lengths[k];
             pt(
-                edges[k],
-                edges[k + 1],
+                points[k],
+                vertex(k + 1),
                 if span > 0. {
                     (d - lengths[k]) / span
                 } else {
@@ -76,20 +82,22 @@ pub fn morph_points(a: &[Point], b: &[Point], closed: bool, u: f64) -> Vec<Point
     let a = resample(a, closed, 128);
     let b = resample(b, closed, 128);
     let phase = if closed {
+        // Score each cyclic alignment once, retaining the earliest tie.
         (0..128)
-            .min_by(|&p, &q| {
-                let score = |k: usize| {
-                    a.iter()
-                        .enumerate()
-                        .map(|(i, a)| {
-                            let b = b[(i + k) % 128];
-                            (a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2)
-                        })
-                        .sum::<f64>()
-                };
-                score(p).total_cmp(&score(q))
+            .map(|k| {
+                let score = a
+                    .iter()
+                    .enumerate()
+                    .map(|(i, a)| {
+                        let b = b[(i + k) % 128];
+                        (a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2)
+                    })
+                    .sum::<f64>();
+                (k, score)
             })
+            .min_by(|a, b| a.1.total_cmp(&b.1))
             .unwrap()
+            .0
     } else {
         0
     };

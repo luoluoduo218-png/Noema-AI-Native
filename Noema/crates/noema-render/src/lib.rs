@@ -1,15 +1,23 @@
 //! Deterministic stateless CPU frames, bounded frame streaming, and optional Vello rendering.
 mod geometry;
 mod layers;
+mod objects;
 pub use layers::{Image, Layer, PointBatch, Sampling};
 mod holds;
+pub use holds::hold_ranges;
+mod movie;
 mod pipeline;
 #[cfg(feature = "desktop")]
 mod player;
 mod streaming;
-pub use pipeline::{render_stream, StreamConfig, StreamReport};
+pub use movie::movie_stats;
+mod preview;
+pub use pipeline::{
+    mark_updated, render_stream, Capacity, FrameTiming, StreamConfig, StreamReport,
+};
 #[cfg(feature = "desktop")]
 pub use player::{measure_playback, play};
+pub use preview::{preview_blit, preview_frames, preview_layout, Preview};
 #[cfg(feature = "gpu")]
 mod gpu;
 use geometry::PathCache;
@@ -20,8 +28,9 @@ use noema_ir::raster3d;
 use noema_ir::{Draw, FrameScene, ResolvedScene};
 use std::path::Path;
 pub use streaming::{
-    encode_frames, encode_plan, encode_plan_with_config, export_video_stream,
-    export_video_stream_with_config, video, video_with_config, VideoPlan, VideoProfile, CHUNK_SIZE,
+    encode_chapters, encode_frames, encode_plan, encode_plan_with_config, export_video_stream,
+    export_video_stream_with_config, video, video_with_config, ChapterInput, VideoPlan,
+    VideoProfile, CHUNK_SIZE,
 };
 use tiny_skia::{
     Color, FillRule, LineCap, LineJoin, Paint, PathBuilder, PixmapMut, Stroke, Transform,
@@ -46,10 +55,14 @@ fn raster_paths(asset: &noema_ir::Asset) -> Vec<tiny_skia::Path> {
 }
 pub struct CpuRenderer {
     assets: RasterPaths,
+    objects: objects::Objects,
+    depth: raster3d::DepthCache,
 }
 impl CpuRenderer {
     pub fn from_assets(assets: &std::collections::BTreeMap<String, noema_ir::Asset>) -> Self {
         Self {
+            objects: Default::default(),
+            depth: Default::default(),
             assets: assets
                 .iter()
                 .map(|(k, v)| (k.clone(), raster_paths(v)))
@@ -87,6 +100,7 @@ fn skcolor([r, g, b, a]: [u8; 4]) -> Color {
 fn raster(
     cache: &RasterPaths,
     d: &Draw,
+    cached: Option<&tiny_skia::Path>,
     buf: &mut PixmapMut<'_>,
     transform: Affine,
     color: [u8; 4],
@@ -95,36 +109,43 @@ fn raster(
     let mut paint = Paint::default();
     paint.set_color(skcolor(color));
     paint.anti_alias = true;
-    geometry::paths(
-        cache,
-        d,
-        |p| skpath(&p),
-        |path, local, width| {
-            let [sx, ky, kx, sy, tx, ty] = (transform * local).as_coeffs().map(|v| v as f32);
-            let tr = Transform::from_row(sx, ky, kx, sy, tx, ty);
-            if let Some(c) = halo {
-                let mut under = Paint::default();
-                under.set_color(skcolor(c));
-                let pen = Stroke {
-                    width: (geometry::HALO_WIDTH_VU / local.as_coeffs()[0].abs().max(1e-9)) as f32,
-                    line_join: LineJoin::Round,
-                    ..Default::default()
-                };
-                buf.stroke_path(path, &under, &pen, tr, None);
-            }
-            if let Some(w) = width {
-                let stroke = Stroke {
-                    width: w as f32,
-                    line_cap: LineCap::Round,
-                    line_join: LineJoin::Round,
-                    ..Default::default()
-                };
-                buf.stroke_path(path, &paint, &stroke, tr, None)
-            } else {
-                buf.fill_path(path, &paint, FillRule::Winding, tr, None)
-            }
-        },
-    )
+    let mut emit = |path: &tiny_skia::Path, local: Affine, width: Option<f64>| {
+        let [sx, ky, kx, sy, tx, ty] = (transform * local).as_coeffs().map(|v| v as f32);
+        let tr = Transform::from_row(sx, ky, kx, sy, tx, ty);
+        if let Some(c) = halo {
+            let mut under = Paint::default();
+            under.set_color(skcolor(c));
+            let pen = Stroke {
+                width: (geometry::HALO_WIDTH_VU / local.as_coeffs()[0].abs().max(1e-9)) as f32,
+                line_join: LineJoin::Round,
+                ..Default::default()
+            };
+            buf.stroke_path(path, &under, &pen, tr, None);
+        }
+        if let Some(w) = width {
+            let stroke = Stroke {
+                width: w as f32,
+                line_cap: LineCap::Round,
+                line_join: LineJoin::Round,
+                ..Default::default()
+            };
+            buf.stroke_path(path, &paint, &stroke, tr, None)
+        } else {
+            buf.fill_path(path, &paint, FillRule::Winding, tr, None)
+        }
+    };
+    if let Some(path) = cached {
+        let width = match &d.shape {
+            noema_ir::Shape::Polyline {
+                width, fill: false, ..
+            } => Some(*width),
+            _ => None,
+        };
+        emit(path, Affine::IDENTITY, width);
+        Ok(())
+    } else {
+        geometry::paths(cache, d, |p| skpath(&p), emit)
+    }
 }
 impl RendererBackend for CpuRenderer {
     fn render_frame(
@@ -148,6 +169,7 @@ impl CpuRenderer {
         h: u32,
         out: &mut [u8],
     ) -> Result<(), String> {
+        pipeline::mark_raster();
         if layers
             .windows(2)
             .any(|pair| pair[0].before > pair[1].before)
@@ -159,15 +181,58 @@ impl CpuRenderer {
             return Err("invalid frame buffer length".into());
         }
         let mut pix = PixmapMut::from_bytes(out, w, h).ok_or("unsupported pixmap dimensions")?;
-        pix.fill(skcolor(scene.background));
         let tr = geometry::view(scene.viewport, w, h)?;
+        let reuse = self
+            .objects
+            .lookup(scene, layers, [w, h], pix.data_mut().len());
         let mut depth_painted = false;
-        for (i, draw) in scene.draws.iter().enumerate() {
+        let composite = |layer: &Layer<'_>, pixels: &mut [u8], painted: &mut bool| {
+            layer.paint(pixels, w, h, tr, |prefix, fixed, dst| {
+                if prefix.is_empty() {
+                    return Ok(());
+                }
+                if *painted || prefix.iter().any(|d| !d.shape.is_depth_tested()) {
+                    return Err("place one depth layer before dynamic 3D geometry".into());
+                }
+                *painted = true;
+                if let Some(fixed) = fixed {
+                    return self.depth.paint(
+                        fixed,
+                        &scene.draws[layer.before..],
+                        dst,
+                        [w, h],
+                        tr.as_coeffs(),
+                    );
+                }
+                raster3d::paint(
+                    prefix.iter().chain(&scene.draws[layer.before..]),
+                    dst,
+                    w,
+                    h,
+                    tr.as_coeffs(),
+                    false,
+                )
+            })
+        };
+        let capture = reuse.capture_after();
+        let mut first = 0;
+        if let Some((count, used)) = reuse.restore(pix.data_mut()) {
+            first = count;
+            layers = &layers[used..];
+        } else {
+            pix.fill(skcolor(scene.background));
+            if capture == Some(0) {
+                composite(&layers[0], pix.data_mut(), &mut depth_painted)?;
+                layers = &layers[1..];
+                reuse.capture(pix.data_mut());
+            }
+        }
+        for (i, draw) in scene.draws.iter().enumerate().skip(first) {
             while let Some((layer, rest)) = layers.split_first() {
                 if layer.before != i {
                     break;
                 }
-                layer.paint(pix.data_mut(), w, h, tr)?;
+                composite(layer, pix.data_mut(), &mut depth_painted)?;
                 layers = rest;
             }
             if draw.shape.is_depth_tested() {
@@ -187,15 +252,19 @@ impl CpuRenderer {
                 raster(
                     &self.assets,
                     draw,
+                    reuse.path(i, draw),
                     &mut pix,
                     tr,
                     geometry::color(draw),
                     halo,
                 )?;
+                if capture == Some(i + 1) {
+                    reuse.capture(pix.data_mut());
+                }
             }
         }
         for layer in layers {
-            layer.paint(pix.data_mut(), w, h, tr)?
+            composite(layer, pix.data_mut(), &mut depth_painted)?
         }
         if scene.background[3] < 255 {
             raster3d::unpremultiply(out);
@@ -238,6 +307,7 @@ pub fn draw_mask(
         raster(
             &assets,
             draw,
+            None,
             &mut buf,
             tr,
             [255; 4],
@@ -275,4 +345,78 @@ pub fn save_png(data: &[u8], w: u32, h: u32, output: &Path) -> Result<(), String
     }
     file.persist(output).map_err(|e| e.to_string())?;
     Ok(())
+}
+
+#[cfg(test)]
+mod mixed_tests {
+    use super::*;
+    use noema_ir::{Shape, VisualInstanceId};
+    #[test]
+    fn borrowed_depth_matches_inline_geometry_across_cold_and_warm_frames() {
+        let draw = |shape, color| Draw {
+            id: VisualInstanceId {
+                math_id: String::new(),
+                instance_path: String::new(),
+            },
+            layer: 0,
+            shape,
+            color,
+            opacity: 1.,
+            semantic: String::new(),
+            screen_offset: [0.; 2],
+            camera_origin: None,
+        };
+        let mesh = draw(
+            Shape::Mesh {
+                vertices: vec![[1., 1., 0.], [30., 2., 0.], [16., 17., 0.]],
+                faces: vec![[0, 1, 2]],
+            },
+            [80, 120, 170, 255],
+        );
+        let segment = |x, z| {
+            draw(
+                Shape::SurfaceCurve {
+                    points: vec![[x, 1., z], [x, 17., z]],
+                    width: 1.5,
+                    depth_bias: 0.1,
+                },
+                [250, 180, 60, 135],
+            )
+        };
+        let mut prefix = std::sync::Arc::new(vec![mesh, segment(7., -1.), segment(17., 1.)]);
+        let cpu = CpuRenderer::from_assets(&Default::default());
+        for i in 0..10 {
+            if i == 8 {
+                std::sync::Arc::make_mut(&mut prefix)[0].color = [190, 120, 30, 133];
+            }
+            let frame = FrameScene {
+                draws: vec![segment(
+                    (i * 7 % 32) as f64,
+                    if i % 2 == 0 { 0. } else { 2. },
+                )],
+                viewport: if i == 6 { [48., 22.] } else { [32., 18.] },
+                background: [4, i, 6, 255],
+                camera: [0.; 3],
+            };
+            let mut all = frame.clone();
+            all.draws.splice(0..0, prefix.iter().cloned());
+            let mut expected = vec![0; 64 * 36 * 4];
+            let mut actual = vec![255; 64 * 36 * 4];
+            CpuRenderer::from_assets(&Default::default())
+                .render_frame(&all, 64, 36, &mut expected)
+                .unwrap();
+            cpu.render_layers(&frame, &[Layer::depth(0, &prefix)], 64, 36, &mut actual)
+                .unwrap();
+            assert_eq!(actual, expected);
+            cpu.render_layers(
+                &frame,
+                &[Layer::fixed_depth(0, &prefix)],
+                64,
+                36,
+                &mut actual,
+            )
+            .unwrap();
+            assert_eq!(actual, expected, "cached depth {i}");
+        }
+    }
 }

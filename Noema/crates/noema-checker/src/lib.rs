@@ -28,6 +28,10 @@ pub struct Report {
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct LayoutMetrics {
     pub peak_visible_entities: usize,
+    #[serde(default)]
+    pub peak_at: Option<f64>,
+    #[serde(default)]
+    pub closest_edge_at: Option<f64>,
     pub min_text_height: Option<f64>,
     pub min_text_clearance: Option<f64>,
     pub degraded_labels: usize,
@@ -142,7 +146,21 @@ pub fn reference_times(ir: &ResolvedScene) -> Result<Vec<f64>> {
 
 /// Check only the supplied, already selected times in a scene.
 pub fn check_times(ir: &ResolvedScene, min_text_height_vu: f64, times: &[f64]) -> Result<Report> {
-    validate(ir)?;
+    Schedule::new(ir)?.check(min_text_height_vu, times)
+}
+
+/// Keep a validated, immutable scene borrowed for partitioned reference checks.
+pub struct Schedule<'a>(&'a ResolvedScene);
+impl<'a> Schedule<'a> {
+    pub fn new(ir: &'a ResolvedScene) -> Result<Self> {
+        validate(ir)?;
+        Ok(Self(ir))
+    }
+    pub fn check(&self, min_text_height_vu: f64, times: &[f64]) -> Result<Report> {
+        checked_times(self.0, min_text_height_vu, times)
+    }
+}
+fn checked_times(ir: &ResolvedScene, min_text_height_vu: f64, times: &[f64]) -> Result<Report> {
     if !min_text_height_vu.is_finite() || min_text_height_vu < 0. {
         return Err(Diagnostic::error(
             "E_OPTION",
@@ -199,24 +217,29 @@ pub fn check_times(ir: &ResolvedScene, min_text_height_vu: f64, times: &[f64]) -
         };
         let metrics = &mut report.layout_metrics;
         let load = visible_load(&frame.draws);
-        metrics.peak_visible_entities = metrics.peak_visible_entities.max(load);
+        if load > metrics.peak_visible_entities {
+            metrics.peak_visible_entities = load;
+            metrics.peak_at = Some(t);
+        }
         let mut legibility: f64 = 1.;
         let mut clearance: f64 = 1.;
-        if let Some(meta) = &ir.frame_semantics {
-            for id in meta.readouts.keys() {
-                if !ir.read_value(id, t).is_some_and(f64::is_finite) {
-                    flag(
-                        "E_READOUT_DOMAIN",
-                        vec![VisualInstanceId {
-                            math_id: id.clone(),
-                            instance_path: String::new(),
-                        }],
-                        view,
-                        format!("undefined readout {id}"),
-                    );
-                }
+        for id in ir.frame_semantics.readouts.keys() {
+            if !ir.read_value(id, t).is_some_and(f64::is_finite) {
+                flag(
+                    "E_READOUT_DOMAIN",
+                    vec![VisualInstanceId {
+                        math_id: id.clone(),
+                        instance_path: String::new(),
+                    }],
+                    view,
+                    format!("undefined readout {id}"),
+                );
             }
         }
+        // Every collision rule has at least one text, label or callout endpoint.
+        // Keep original draw order for stable diagnostics.
+        let mut annotations = Vec::new();
+        let padded: Vec<_> = rects.iter().map(|&r| grow(r, 1.)).collect();
         for (i, d) in frame.draws.iter().enumerate() {
             let r = rects[i];
             if (r[0] < -0.01
@@ -243,6 +266,9 @@ pub fn check_times(ir: &ResolvedScene, min_text_height_vu: f64, times: &[f64]) -
                         .min(view[3] - r[1] - r[3]);
                     metrics.min_text_height =
                         Some(metrics.min_text_height.map_or(r[3], |x| x.min(r[3])));
+                    if metrics.min_text_clearance.is_none_or(|v| margin < v) {
+                        metrics.closest_edge_at = Some(t);
+                    }
                     metrics.min_text_clearance =
                         Some(metrics.min_text_clearance.map_or(margin, |x| x.min(margin)));
                     legibility = legibility.min((r[3] / 24.).clamp(0., 1.));
@@ -293,16 +319,22 @@ pub fn check_times(ir: &ResolvedScene, min_text_height_vu: f64, times: &[f64]) -
                     }
                 }
             }
-            for j in 0..i {
+            let annotation = text(d) || matches!(d.semantic.as_str(), "label" | "callout_text");
+            let (prefix, labels) = if annotation {
+                (i, &[][..])
+            } else {
+                (0, annotations.as_slice())
+            };
+            for j in (0..prefix).chain(labels.iter().copied()) {
+                let Some(overlap) =
+                    intersect(padded[i], padded[j]).and_then(|r| intersect(r, view))
+                else {
+                    continue;
+                };
                 let other = &frame.draws[j];
                 if !needs_test(d, other) {
                     continue;
                 }
-                let Some(overlap) =
-                    intersect(grow(r, 1.), grow(rects[j], 1.)).and_then(|r| intersect(r, view))
-                else {
-                    continue;
-                };
                 report.mask_confirmations += 1;
                 if ink_overlap(ir, other, d, overlap)? {
                     flag(
@@ -312,6 +344,9 @@ pub fn check_times(ir: &ResolvedScene, min_text_height_vu: f64, times: &[f64]) -
                         "reference raster contains shared ink".into(),
                     );
                 }
+            }
+            if annotation {
+                annotations.push(i);
             }
         }
         if load > 0 {

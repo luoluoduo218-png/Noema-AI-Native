@@ -2,7 +2,7 @@ use noema_solver::{solve, solve_incremental, EditCache};
 use std::collections::BTreeMap;
 
 const SCENE: &str = r#"dsl_version="0.2"
-scene "Demo" {
+scene "演示" {
 world {
     param u:f64=0
     readout time=u as "t"
@@ -19,7 +19,7 @@ beat first(template:split_canvas_derivation(56%,44%),phrasing:Settle){
 }
 beat middle(template:split_canvas_derivation(56%,44%),phrasing:Settle){
     slot.canvas:[ax,trail] slot.formula:[time,total,power]
-    caption:"First"
+    caption:"甲"
     cue hold {pulse(@trail)}
 }
 beat last(template:split_canvas_derivation(56%,44%),phrasing:Settle){
@@ -43,10 +43,10 @@ fn edits_match_cold_solves_including_transitions_and_numeric_assets() {
     let replacement = SCENE.replace("[time,total,power]", "[power,time]");
     compare(&replacement, &mut cache);
     assert_eq!(cache.rebuilt, ["middle"]);
-    compare(&replacement.replace("First", "Second"), &mut cache);
+    compare(&replacement.replace("甲", "乙"), &mut cache);
     assert_eq!(cache.rebuilt, ["middle"]);
     let alias = replacement
-        .replace("First", "Second")
+        .replace("甲", "乙")
         .replace("\"t\"", "\"t/(2 pi)\"");
     compare(&alias, &mut cache);
     assert_eq!(cache.reused, ["last"]);

@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "question": "Which direction gives the greatest stretch?",
-  "transfer": "Does tripling the input length change the stretch ratio?",
+  "question": "哪个方向让单位向量伸长最多？",
+  "transfer": "输入改成原长的三倍，伸长比变吗？",
   "goals": [
     {
       "during": "rotate",

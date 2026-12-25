@@ -1,5 +1,5 @@
 dsl_version = "0.2"
-scene "Distributions and samples" (seed: 42, theme: "midnight_oklch", aspect: 16:9) {
+scene "分布与可复现采样" (seed: 42, theme: "midnight_oklch", aspect: 16:9) {
   world {
     param thickness: f64 = 1
     dist bell = normal(mu: 0, sigma: thickness)
@@ -19,29 +19,29 @@ scene "Distributions and samples" (seed: 42, theme: "midnight_oklch", aspect: 16
     assert equal(density_at(fraction, 0.5), 0.9375)
   }
 
-  beat normal_dist (template: full_canvas_stage, phrasing: Setup) {
+  beat 正态分布 (template: full_canvas_stage, phrasing: Setup) {
     slot.canvas: [scale, gaussian_pdf, gaussian_draws]
-    caption: "As the spread grows, the dots and the curve spread out."
+    caption: "横轴上的点各代表一次抽样。标准差增大，点和密度曲线一起展开。"
     cue spread (duration: range(3.2s, 5.5s, pref: 4.2s)) { sweep(@thickness, to: 1.6) }
   }
 
-  beat binomial_dist (template: full_canvas_stage, phrasing: Reveal, canvas_carryover: exit) {
+  beat 二项分布 (template: full_canvas_stage, phrasing: Reveal, canvas_carryover: exit) {
     slot.canvas: [scale, coin_pmf, coin_draws]
-    caption: "Bars show head counts in eight tosses. Equal draws overlap."
+    caption: "竖线给出八次独立抛硬币的计数概率。轴上的点表示抽到的整数，相同结果重叠。"
     cue coin_hold (duration: range(3.2s, 5.5s, pref: 4.2s)) {}
   }
 
-  beat beta_dist (template: full_canvas_stage, phrasing: Settle) {
+  beat 贝塔分布 (template: full_canvas_stage, phrasing: Settle) {
     slot.canvas: [scale, beta_pdf, beta_draws]
-    caption: "All beta samples lie between zero and one."
+    caption: "沿用前面的横轴量尺。这些贝塔样本都落在零与一之间。"
     cue beta_hold (duration: range(3.3s, 5.6s, pref: 4.3s)) {}
   }
 
-  beat beta_zoom (template: split_canvas_derivation(52%, 48%), phrasing: Settle) {
+  beat 贝塔局部 (template: split_canvas_derivation(52%, 48%), phrasing: Settle) {
     subject: read_x(@beta_pdf)
     slot.canvas: [unit_interval, beta_pdf, beta_draws]
     slot.derivation: beta_law = (f(x) == 30 * x * (1 - x)^4)
-    caption: "Zoom in. Dots show samples and height shows density."
+    caption: "放大零到一的区间。同一批样本沿横轴排布，曲线高度表示密度。"
     cue center_interval (duration: range(1.2s, 2s, pref: 1.5s)) { camera: frame([@unit_interval]) }
     cue detail_hold (duration: range(2s, 4s, pref: 2.7s)) { camera: lock }
   }

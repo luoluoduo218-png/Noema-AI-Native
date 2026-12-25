@@ -1,4 +1,5 @@
 use clap::{Parser, Subcommand, ValueEnum};
+use noema_cli::{contact, fail, project, save};
 use noema_ir::*;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -8,13 +9,11 @@ use std::{
     io::{self, Write},
     path::{Path, PathBuf},
 };
-mod contact;
+mod api;
 mod frame;
 mod mcp;
-mod project;
-mod repair;
+
 mod review;
-mod web;
 #[derive(Parser)]
 #[command(
     name = "noema",
@@ -35,13 +34,24 @@ struct Input {
 }
 #[derive(Subcommand)]
 enum Commands {
+    /// Look up terse authoring signatures. Omit topics for the index.
+    Api {
+        #[arg(default_value = "")]
+        topics: String,
+    },
     /// Serve local AI clients over MCP stdio (no listening port)
     Mcp(mcp::Options),
-    /// Validate and optionally render a self-contained project manifest.
-    Produce {
+    /// Manage one manifest with automatic revision tracking. Use FILE draft, preview or finish.
+    Film {
         manifest: PathBuf,
-        #[arg(short, long)]
-        output_dir: PathBuf,
+        #[arg(trailing_var_arg = true, allow_hyphen_values = true, required = true)]
+        args: Vec<std::ffi::OsString>,
+    },
+    /// Manage a trusted local Rust film. Use DIR init, draft, preview or finish.
+    Native {
+        directory: PathBuf,
+        #[arg(trailing_var_arg = true, allow_hyphen_values = true, required = true)]
+        args: Vec<std::ffi::OsString>,
     },
     #[command(hide = true)]
     ProjectRun { directory: PathBuf },
@@ -80,7 +90,9 @@ enum Commands {
     },
     /// Review one beat or reuse unchanged beat checks, and show key evidence.
     Review(review::Options),
-    /// Random access frame or interactive, self-contained web player (.html)
+    /// Read one bounded job overview or inspect precise source frames and pixel crops.
+    AiPreview(project::preview::Options),
+    /// Render a single frame to a PNG file
     Preview {
         #[command(flatten)]
         src: Input,
@@ -130,56 +142,6 @@ enum Commands {
         #[arg(long)]
         time: Option<f64>,
     },
-    /// Upgrade DSL versions in one script, or validate all scripts in a corpus
-    Migrate {
-        input: Option<PathBuf>,
-        #[arg(short, long)]
-        output: Option<PathBuf>,
-        #[arg(long, conflicts_with = "input")]
-        corpus: Option<PathBuf>,
-    },
-    /// Evaluate up to two proposed soft patches and save the accepted scene
-    Patch {
-        #[command(flatten)]
-        src: Input,
-        #[arg(long)]
-        proposals: Option<PathBuf>,
-        /// Generate two column splits for this beat instead of supplying proposals.
-        #[arg(
-            long,
-            conflicts_with = "proposals",
-            required_unless_present = "proposals"
-        )]
-        beat: Option<String>,
-        #[arg(long)]
-        plan: Option<PathBuf>,
-        #[arg(short, long)]
-        output: PathBuf,
-    },
-    /// Verify that an externally generated beat split made strict progress
-    SkillRepair {
-        original: PathBuf,
-        candidate: PathBuf,
-        #[arg(long)]
-        beat: String,
-        #[arg(long, value_delimiter = ',')]
-        children: Vec<String>,
-        #[arg(long)]
-        round: Option<u32>,
-        /// Repair ledger directory, default .noema-repairs next to the output.
-        #[arg(long)]
-        session: Option<PathBuf>,
-        #[arg(long)]
-        plan: Option<PathBuf>,
-        #[arg(short, long)]
-        output: PathBuf,
-    },
-    /// Serve an interactive preview with full recompilation after matrix edits
-    Serve {
-        input: PathBuf,
-        #[arg(long, default_value_t = 8082)]
-        port: u16,
-    },
 }
 #[derive(Clone, Copy, ValueEnum)]
 enum Profile {
@@ -187,9 +149,6 @@ enum Profile {
     Hardware,
     H444,
     Prores,
-}
-fn fail(msg: impl Into<String>) -> Diagnostic {
-    Diagnostic::error("E_IO", "CLI", msg)
 }
 fn read(path: &Path) -> Result<String> {
     fs::read_to_string(path).map_err(|e| fail(format!("{}: {e}", path.display())))
@@ -199,16 +158,6 @@ fn decode<T: serde::de::DeserializeOwned>(s: &str) -> Result<T> {
 }
 fn pretty<T: Serialize>(t: &T) -> Result<Vec<u8>> {
     serde_json::to_vec_pretty(t).map_err(|e| fail(e.to_string()))
-}
-fn save(path: &Path, bytes: &[u8]) -> Result<()> {
-    let parent = path
-        .parent()
-        .filter(|p| !p.as_os_str().is_empty())
-        .unwrap_or(Path::new("."));
-    let mut file = tempfile::NamedTempFile::new_in(parent).map_err(|e| fail(e.to_string()))?;
-    file.write_all(bytes).map_err(|e| fail(e.to_string()))?;
-    file.persist(path).map_err(|e| fail(e.to_string()))?;
-    Ok(())
 }
 fn output<T: Serialize>(v: &T, p: Option<&Path>) -> Result<()> {
     let bytes = pretty(v)?;
@@ -298,28 +247,15 @@ fn time_ok(t: f64, ir: &ResolvedScene) -> Result<()> {
         Err(fail(format!("time must be in [0, {}]", ir.duration)))
     }
 }
-fn corpus_files(dir: &Path, files: &mut Vec<PathBuf>) -> Result<()> {
-    for entry in fs::read_dir(dir).map_err(|e| fail(e.to_string()))? {
-        let entry = entry.map_err(|e| fail(e.to_string()))?;
-        let p = entry.path();
-        let ty = entry.file_type().map_err(|e| fail(e.to_string()))?;
-        if ty.is_dir() {
-            corpus_files(&p, files)?
-        } else if ty.is_file() && p.extension().is_some_and(|e| e == "noema") {
-            files.push(p);
-        }
-    }
-    Ok(())
-}
 fn run(cmd: Commands) -> Result<bool> {
     match cmd {
-        Commands::Produce {
-            manifest,
-            output_dir,
-        } => return project::cli(&manifest, &output_dir),
+        Commands::Api { topics } => println!("{}", api::lookup(&topics)?),
+        Commands::Film { manifest, args } => return project::native::film(&manifest, args),
+        Commands::Native { directory, args } => return project::native::launch(&directory, &args),
         Commands::ProjectRun { directory } => return project::run(&directory),
         Commands::Mcp(opts) => mcp::run(opts)?,
         Commands::Review(opts) => return review::run(opts),
+        Commands::AiPreview(opts) => return project::preview::cli(opts),
         Commands::Compile {
             src,
             output: path,
@@ -393,12 +329,13 @@ fn run(cmd: Commands) -> Result<bool> {
             height,
             gpu,
         } => {
+            if !p.extension().is_some_and(|v| v.eq_ignore_ascii_case("png")) {
+                return Err(fail("preview requires a .png output path"));
+            }
             let ir = load(&src)?;
             time_ok(time, &ir)?;
             let (w, h) = dimensions(&ir, width, height)?;
-            if p.extension().is_some_and(|v| v == "html") {
-                web::export(&ir, &p)?
-            } else if gpu {
+            if gpu {
                 #[cfg(feature = "gpu")]
                 noema_render::gpu_png(&ir, time, w, h, &p).map_err(fail)?;
                 #[cfg(not(feature = "gpu"))]
@@ -451,139 +388,10 @@ fn run(cmd: Commands) -> Result<bool> {
                 noema_render::video_with_config(&ir, w, h, fps, &p, audio.as_deref(), profile, cfg)
                     .map_err(fail)?;
             output(
-                &json!({"scene_hash":ir.content_hash,"fps":fps,"frames":clock.frames,"width":w,"height":h,"scene_duration":ir.duration,"encoded_duration":clock.frames as f64 / f64::from(fps),"captions_enabled":!no_captions,"stream":stream.json()}),
+                &json!({"encoding":profile.settings(fps),"measured":noema_render::movie_stats(&p,clock.frames,fps).map_err(fail)?,"scene_hash":ir.content_hash,"fps":fps,"frames":clock.frames,"width":w,"height":h,"scene_duration":ir.duration,"encoded_duration":clock.frames as f64 / f64::from(fps),"captions_enabled":!no_captions,"stream":stream.json()}),
                 manifest.as_deref(),
             )?;
         }
-        Commands::Migrate {
-            input,
-            corpus,
-            output: path,
-        } => {
-            if let Some(dir) = corpus {
-                if path.is_some() {
-                    return Err(fail(
-                        "--corpus validates in memory and cannot be combined with --output",
-                    ));
-                }
-                let mut files = vec![];
-                corpus_files(&dir, &mut files)?;
-                files.sort();
-                if files.is_empty() {
-                    return Err(fail("no .noema scripts found"));
-                }
-                for f in &files {
-                    noema_dsl::parse(&noema_dsl::migrate(&read(f)?)?)?;
-                }
-                output(&json!({"validated":files.len()}), None)?;
-            } else {
-                let p = input.ok_or_else(|| fail("provide a script or --corpus"))?;
-                let s = noema_dsl::migrate(&read(&p)?)?;
-                if let Some(p) = path {
-                    save(&p, s.as_bytes())?;
-                } else {
-                    print!("{s}");
-                }
-            }
-        }
-        Commands::Patch {
-            src,
-            proposals,
-            beat,
-            plan,
-            output: p,
-        } => {
-            let mut s = noema_dsl::parse(&read(&src.input)?)?;
-            let a = anchors(&src)?;
-            let mut ir = solve(&s, &a)?;
-            let mut r = noema_checker::check(&ir, 12.)?;
-            let plan = plan.map(|path| decode(&read(&path)?)).transpose()?;
-            let evidence = |scene: &ResolvedScene| -> Result<bool> {
-                if let Some(p) = &plan {
-                    Ok(noema_checker::evidence::evaluate(scene, p, EXPORT_FPS)?.passed)
-                } else {
-                    Ok(true)
-                }
-            };
-            let mut valid = evidence(&ir)?;
-            let patches: Vec<noema_checker::SoftPatch> = if let Some(path) = proposals {
-                decode(&read(&path)?)?
-            } else {
-                let name = beat.ok_or_else(|| fail("missing beat"))?;
-                let b = s
-                    .beats
-                    .iter()
-                    .find(|b| b.id == name && b.weights.len() == 2)
-                    .ok_or_else(|| fail("expected a two-column beat"))?;
-                let ratio = b.weights[0] / b.weights.iter().sum::<f64>();
-                [-0.08, 0.08]
-                    .into_iter()
-                    .map(|delta| {
-                        let left = (ratio + delta).clamp(0.15, 0.85);
-                        noema_checker::SoftPatch {
-                            beat: name.clone(),
-                            weights: vec![left, 1. - left],
-                        }
-                    })
-                    .collect()
-            };
-            if patches.len() > 2 {
-                return Err(fail("advisor limited to two proposals"));
-            }
-            let mut decisions = vec![];
-            for patch in patches {
-                let mut candidate = s.clone();
-                let result: Result<_> = (|| {
-                    noema_checker::apply_patch(&mut candidate, patch)?;
-                    let next = solve(&candidate, &a)?;
-                    let report = noema_checker::check(&next, 12.)?;
-                    let passed = evidence(&next)?;
-                    Ok((next, report, passed))
-                })();
-                match result {
-                    Ok((next, report, true))
-                        if noema_checker::patch_passes(&r, &report)
-                            && (!valid
-                                || report.aesthetic_score > r.aesthetic_score
-                                || report.hard_errors.len() < r.hard_errors.len()) =>
-                    {
-                        valid = true;
-                        ir = next;
-                        r = report;
-                        s = candidate;
-                        decisions.push(json!("accepted"));
-                    }
-                    Ok(_) => decisions.push(json!("rolled_back")),
-                    Err(e) => decisions.push(json!({"rolled_back":e})),
-                }
-            }
-            if !valid {
-                return Err(fail("no layout passed the evidence plan"));
-            }
-            output(&ir, Some(&p))?;
-            output(&decisions, None)?;
-        }
-        Commands::SkillRepair {
-            original,
-            candidate,
-            beat,
-            children,
-            round,
-            session,
-            plan,
-            output: p,
-        } => {
-            let source = read(&original)?;
-            let candidate = read(&candidate)?;
-            let plan = plan.map(|p| decode(&read(&p)?)).transpose()?;
-            let dir = session.unwrap_or_else(|| p.with_file_name(".noema-repairs"));
-            let round = repair::reserve(&dir, &repair::key(&source, &beat), round)?;
-            let (ir, stats) =
-                repair::verify(&source, &candidate, &beat, &children, round, plan.as_ref())?;
-            output(&ir, Some(&p))?;
-            output(&stats, None)?;
-        }
-        Commands::Serve { input, port } => web::serve(&input, port)?,
     }
     Ok(true)
 }

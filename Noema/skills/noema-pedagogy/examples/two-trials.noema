@@ -1,5 +1,5 @@
 dsl_version = "0.2"
-scene "Two successes" {
+scene "两次都成功" {
   world {
     param p: f64 = 0.2 as "p"
     fn length(x) = x^2
@@ -16,7 +16,7 @@ scene "Two successes" {
   beat compare (template: split_canvas_derivation(66%, 34%), phrasing: Settle) {
     slot.canvas: [ax, graph, cursor, ruler]
     slot.formula: [p, prob]
-    caption: "Both lengths show the chance of success on both trials."
+    caption: "下方尺长和竖线高度都表示两次独立试验同时成功的概率。"
     cue vary (duration: range(5s, 5s, pref: 5s)) { sweep(@p, to: 0.8) }
   }
 }

@@ -234,7 +234,7 @@ impl<'a> Input<'a> {
             Err(t.err("E_SYNTAX", "expected identifier"))
         }
     }
-    /// Accept attached typed literals and the legacy spaced unit syntax.
+    /// Parse attached units on typed literals.
     pub fn quantity(&mut self, unit: Unit, optional: bool) -> Result<f64> {
         let sign = if self.eat("-") {
             -1.
@@ -251,7 +251,7 @@ impl<'a> Input<'a> {
             .ok_or_else(|| token.err("E_UNIT", "expected a finite numeric quantity"))?;
         match token.unit {
             Some(actual) if actual == unit => {}
-            None if self.eat(unit.spelling()) || optional => {}
+            None if optional => {}
             _ => return Err(token.err("E_UNIT", format!("expected unit '{}'", unit.spelling()))),
         }
         Ok(sign * n)

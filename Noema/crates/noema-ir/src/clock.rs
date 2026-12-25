@@ -7,7 +7,6 @@ pub struct FrameClock {
 }
 
 pub const EXPORT_FPS: u32 = 60;
-pub const PREVIEW_FPS: u32 = 30;
 
 fn snap_integer(value: f64) -> f64 {
     let nearest = value.round();
@@ -38,6 +37,12 @@ impl FrameClock {
     }
     pub fn time(self, frame: usize) -> Option<f64> {
         (frame < self.frames).then(|| frame as f64 / f64::from(self.fps))
+    }
+    /// The displayed sample at a continuous time, including off-grid probes.
+    pub fn sample_at(self, time: f64) -> Option<usize> {
+        (time >= 0. && time < self.duration).then(|| {
+            (snap_integer(time * f64::from(self.fps)).floor() as usize).min(self.frames - 1)
+        })
     }
     /// Lower bound in the sampled timeline. At the terminal boundary this is N.
     pub fn first_at_or_after(self, time: f64) -> usize {

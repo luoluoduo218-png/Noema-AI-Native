@@ -149,10 +149,7 @@ pub fn validate(ir: &ResolvedScene) -> Result<()> {
                     let bound = match k.draw.semantic.as_str() {
                         "parameter_readout" => Some(
                             ir.parameters.contains_key(&k.draw.id.math_id)
-                                || ir
-                                    .frame_semantics
-                                    .as_ref()
-                                    .is_some_and(|s| s.readouts.contains_key(&k.draw.id.math_id)),
+                                || ir.frame_semantics.readouts.contains_key(&k.draw.id.math_id),
                         ),
                         "index_readout" => {
                             Some(ir.motion.pointers.contains_key(&k.draw.id.math_id))

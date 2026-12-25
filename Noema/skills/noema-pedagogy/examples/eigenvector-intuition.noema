@@ -20,7 +20,7 @@ scene "eigenvector_intuition" (seed: 42, theme: "midnight_oklch", aspect: 16:9) 
   // Act 1: Hook (Setup) — Break misconception before any abstract definition
   beat hook_knock_off_span (template: full_canvas_stage, phrasing: Setup) {
     slot.canvas: [plane, v0, span_line(v0)]
-    caption: "A turns most vectors."
+    caption: "当矩阵 A 扭曲二维平面，大多数向量都会被撞离原来的直线"
 
     seq {
       cue apply_map (duration: range(1.1s, 2.4s, pref: 1.6s), narration_span: opt("span_01")) {
@@ -28,7 +28,7 @@ scene "eigenvector_intuition" (seed: 42, theme: "midnight_oklch", aspect: 16:9) 
       }
       cue spot_deflection (duration: range(0.9s, 2.0s, pref: 1.3s), narration_span: opt("span_02")) {
         focus([@v0, span_line(@v0)], backdrop: dim)
-        annotate(angle_between(@v0.before, @v0.after), text: "Off the line", layer_policy: overlay_with_halo)
+        annotate(angle_between(@v0.before, @v0.after), text: "偏离原直线", layer_policy: overlay_with_halo)
       }
     }
   }
@@ -37,7 +37,7 @@ scene "eigenvector_intuition" (seed: 42, theme: "midnight_oklch", aspect: 16:9) 
   beat reveal_invariant_axes (template: side_by_side_matrix_geo, phrasing: Reveal, canvas_carryover: exit) {
     slot.matrix: @A
     slot.canvas: [plane(transformed: @A), e1, e2, span_line(e1), span_line(e2)]
-    caption: "Both stay on their lines."
+    caption: "唯独这两个特殊方向：变换后仍稳稳留在原直线上，只发生纯伸缩"
 
     use macro invariant_tracking(subject: [@e1, @e2], transform: @A, trace: span_line)
     par {
@@ -58,7 +58,7 @@ scene "eigenvector_intuition" (seed: 42, theme: "midnight_oklch", aspect: 16:9) 
       after:  [plane(transformed: @A), @v0, @e1, @e2],
       sync_camera: true
     )
-    caption: "Eigenvalues set the scale."
+    caption: "普通向量偏离原直线。特征向量仍在原直线上，倍率由特征值决定。"
 
     cue compare_hold (duration: range(1.5s, 3.0s, pref: 2.1s), narration_span: opt("span_05")) {
       focus([@e1, @e2, @v0], backdrop: dim)
@@ -73,7 +73,7 @@ scene "eigenvector_intuition" (seed: 42, theme: "midnight_oklch", aspect: 16:9) 
       eq2 = rewrite(eq1, op: move_term(@l1 * @e1, to: lhs)),
       eq3 = rewrite(eq2, op: factor_out(@e1))
     ]
-    caption: "A scales e1 by its eigenvalue."
+    caption: "沿第一条特征方向，矩阵作用等同于乘以它的特征值。"
 
     seq {
       cue link_geo_eq (duration: range(1.0s, 2.2s, pref: 1.5s), narration_span: opt("span_06")) {

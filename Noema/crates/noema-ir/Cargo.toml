@@ -10,5 +10,4 @@ libm.workspace=true
 noema-math.workspace=true
 bincode="1.3"
 serde-value="0.7"
-[lib]
-crate-type=["rlib","cdylib"]
+

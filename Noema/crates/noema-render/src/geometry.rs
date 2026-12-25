@@ -45,12 +45,26 @@ pub fn paths<P>(
     convert: impl FnOnce(BezPath) -> Option<P>,
     mut emit: impl FnMut(&P, Affine, Option<f64>),
 ) -> Result<(), String> {
+    if let Shape::Asset { key, origin, scale } = &d.shape {
+        let tr = Affine::translate((origin[0], origin[1])) * Affine::scale(*scale);
+        for part in cache
+            .get(key)
+            .ok_or_else(|| format!("missing asset {key}"))?
+        {
+            emit(part, tr, None);
+        }
+        return Ok(());
+    }
+    let (p, width) = outline(&d.shape).ok_or("shape needs depth-tested rasterization")?;
+    if let Some(path) = convert(p) {
+        emit(&path, Affine::IDENTITY, width);
+    }
+    Ok(())
+}
+
+pub(super) fn outline(shape: &Shape) -> Option<(BezPath, Option<f64>)> {
     let mut p = BezPath::new();
-    let width = match &d.shape {
-        Shape::Mesh { .. }
-        | Shape::Grid { .. }
-        | Shape::LitMesh { .. }
-        | Shape::SurfaceCurve { .. } => return Err("shape needs depth-tested rasterization".into()),
+    let width = match shape {
         Shape::Line { a, b, width } => {
             p.move_to(pt(*a));
             p.line_to(pt(*b));
@@ -89,21 +103,9 @@ pub fn paths<P>(
             p = kurbo::Circle::new(pt(*center), *radius).to_path(0.01);
             None
         }
-        Shape::Asset { key, origin, scale } => {
-            let tr = Affine::translate((origin[0], origin[1])) * Affine::scale(*scale);
-            for part in cache
-                .get(key)
-                .ok_or_else(|| format!("missing asset {key}"))?
-            {
-                emit(part, tr, None);
-            }
-            return Ok(());
-        }
+        _ => return None,
     };
-    if let Some(path) = convert(p) {
-        emit(&path, Affine::IDENTITY, width);
-    }
-    Ok(())
+    Some((p, width))
 }
 
 /// Resolve the enclosing panel's fill so annotations can cross an axis cleanly.

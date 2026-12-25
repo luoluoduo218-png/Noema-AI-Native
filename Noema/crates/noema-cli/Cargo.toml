@@ -21,11 +21,10 @@ serde_json.workspace=true
 tempfile="3"
 base64="0.22"
 tiny-skia.workspace=true
+[build-dependencies]
+blake3.workspace=true
 [features]
 gpu=["noema-render/gpu"]
-
-[dependencies.tiny_http]
-version = "0.12"
 
 [dependencies.rmcp]
 version = "3.13"
@@ -34,7 +33,7 @@ features = ["server", "macros", "transport-io", "base64"]
 
 [dependencies.tokio]
 version = "1"
-features = ["rt", "macros", "sync"]
+features = ["rt"]
 
 [dependencies.svgtypes]
 version = "=0.15.3"

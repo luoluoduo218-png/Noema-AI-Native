@@ -1,6 +1,6 @@
 # Diagnostic Repair and Visual Review
 
-Save the source, reproduce with the local Noema CLI, and inspect `code`, `message`, location, `metrics`, and `suggestions` from `compile --json-diag`. Capture both streams. Fix the earliest root cause and compile again. A marked line can be the constructor site even when the failure comes from its values.
+Read the draft issue for the affected beat. Use the returned time and objects to localize the cause. Preserve mathematical targets.
 
 | Diagnostic | Action |
 | --- | --- |
@@ -41,11 +41,7 @@ This matrix has two positive eigenvalues and one negative eigenvalue. The upper 
 
 Split at cue boundaries. Preserve the world block verbatim, unaffected beats, equations, parent slot items, cue order and timing, targets, narration spans and explanation. Distribute the caption across the children in order. Keep the original entry and final phrasing. Every child must be smaller and the visible peak must fall when the parent can be solved.
 
-Use MCP repair with original and candidate DSL strings, beat, children and optional plan. There are two attempts per original and beat in a connection. The CLI records attempts in .noema-repairs beside the output or in a session directory specified by --session. Keep the same directory throughout a repair. The legacy --round flag only checks the expected attempt.
-
-```sh
-noema skill-repair original.noema candidate.noema --beat crowded --children first,second --plan lesson.plan.json -o repaired.ir.json
-```
+Use one edit with exact DSL replacements or change the source file and update the draft. Inspect the reported issue before attempting another change.
 
 ## Small quantitative subjects
 
@@ -59,4 +55,4 @@ Map notes such as `[t=4.2s | beat=intro]` to the scene timeline using `noema ins
 - Dense geometry can be addressed by splitting the beat, moving an annotation, or selecting another template.
 - A missing connection between a formula and a figure can be addressed with `link_pulse(eq.@symbol, [@target])`.
 
-Recompile, run `noema check scene.ir.json -o check.json --contact-sheet findings.png`, and inspect frames immediately before and after the changed boundary. Sample a particular frame with `noema preview scene.ir.json --time 4.2 -o frame.png`. If the scene passes checks but loses its visual subject in playback, inspect scale, role, visibility, and camera movement over the whole cue.
+Batch the source corrections, then read the new draft. Use `inspect` at the affected chapter-local time and its neighbors only if the returned preview omits a necessary detail.
