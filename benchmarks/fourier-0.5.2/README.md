@@ -1,6 +1,6 @@
 # Noema 0.5.2 · Fourier benchmark
 
-**[Download the matching 0.5.2 SDK source](https://github.com/luoluoduo218-png/Noema-AI-Native/archive/6c9016269c29edfc8ddaef594a9bec1db31cfef5.zip)** · [Browse the verified source](https://github.com/luoluoduo218-png/Noema-AI-Native/tree/6c9016269c29edfc8ddaef594a9bec1db31cfef5/Noema)
+**[Download the matching 0.5.2 SDK source](https://github.com/luoluoduo218-png/Noema-AI-Native/archive/b34706666bf1f9c9688700281734bdbc1a06c39f.zip)** · [Browse the verified source](https://github.com/luoluoduo218-png/Noema-AI-Native/tree/b34706666bf1f9c9688700281734bdbc1a06c39f/Noema)
 
 [Open the release and data archive](https://github.com/luoluoduo218-png/Noema-AI-Native/releases/tag/v0.5.2) · [Full report](report.md) · [27 case summaries](stress.csv) · [Individual timings](performance.csv) · [Frame percentiles](chapters.csv)
 

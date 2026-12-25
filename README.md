@@ -1,6 +1,6 @@
 # Noema AI-Native
 
-**[Noema 0.5.2 · Latest release](https://github.com/luoluoduo218-png/Noema-AI-Native/releases/tag/v0.5.2)** · [0.5.2 source](https://github.com/luoluoduo218-png/Noema-AI-Native/tree/6c9016269c29edfc8ddaef594a9bec1db31cfef5/Noema) · [Fourier results](benchmarks/fourier-0.5.2/) · [Stress tests](benchmarks/fourier-0.5.2/stress.csv)
+**[Noema 0.5.2 · Latest release](https://github.com/luoluoduo218-png/Noema-AI-Native/releases/tag/v0.5.2)** · [0.5.2 source](https://github.com/luoluoduo218-png/Noema-AI-Native/tree/b34706666bf1f9c9688700281734bdbc1a06c39f/Noema) · [Fourier results](benchmarks/fourier-0.5.2/) · [Stress tests](benchmarks/fourier-0.5.2/stress.csv)
 
 Noema is a Rust engine for creating mathematical animations with code or an AI agent. The 0.5.2 release is distributed as source. The release page includes the Fourier data archive.
 
@@ -20,13 +20,13 @@ The suite covered 5,000 linked circles and vectors, curves with 100,000 samples,
 
 ## Build from source
 
-Use the [verified 0.5.2 SDK](https://github.com/luoluoduo218-png/Noema-AI-Native/tree/6c9016269c29edfc8ddaef594a9bec1db31cfef5/Noema) with Rust 1.100.0 and a native linker. MP4 export requires FFmpeg with libx264. The commands below select the exact release source independently of the default branch.
+Use the [verified 0.5.2 SDK](https://github.com/luoluoduo218-png/Noema-AI-Native/tree/b34706666bf1f9c9688700281734bdbc1a06c39f/Noema) with Rust 1.100.0 and a native linker. MP4 export requires FFmpeg with libx264. The commands below select the exact release source independently of the default branch.
 
 ~~~sh
 git clone --filter=blob:none --sparse --branch release/0.5.2 https://github.com/luoluoduo218-png/Noema-AI-Native.git
 cd Noema-AI-Native
 git sparse-checkout set Noema
-git checkout --detach 6c9016269c29edfc8ddaef594a9bec1db31cfef5
+git checkout --detach b34706666bf1f9c9688700281734bdbc1a06c39f
 cd Noema
 cargo build --locked --release --bin noema
 ./target/release/noema --version
